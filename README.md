@@ -1,0 +1,49 @@
+# DaGama
+
+A small travel itinerary planner: **Trip → Day → Stop**.
+Each stop has notes, a description, a duration, expenses, and photos.
+
+## Stack
+
+Java 27 · Spring Boot 4.2 · H2 (file) · Thymeleaf · htmx 4.0.2 · Oat 1.1.0
+
+## Run
+
+```bash
+./mvnw spring-boot:run
+```
+
+Open <http://localhost:8080>.
+
+H2 console: <http://localhost:8080/h2-console> — JDBC URL
+`jdbc:h2:file:./data/dagama`, user `sa`, empty password.
+
+## Test
+
+```bash
+./mvnw test
+```
+
+## Reset data
+
+Stop the app and delete `./data/`.
+
+## API
+
+REST endpoints live under `/api`. See the running app for the full surface:
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST | `/api/trips` | List / create trips |
+| GET/DELETE | `/api/trips/{id}` | Trip detail / delete |
+| POST | `/api/trips/{id}/days` | Add a day |
+| POST | `/api/days/{id}/stops` | Add a stop |
+| GET/DELETE | `/api/stops/{id}` | Stop detail / delete |
+| POST | `/api/stops/{id}/expenses` | Add an expense |
+| GET | `/api/trips/{id}/summary` | Trip totals |
+| POST/GET | `/api/stops/{id}/photos` | Upload / list photos |
+| GET/DELETE | `/api/photos/{id}` | Photo content / delete |
+
+## Patterns
+
+MVC, layered architecture, Repository, DTO, Facade, Composite, Strategy.
