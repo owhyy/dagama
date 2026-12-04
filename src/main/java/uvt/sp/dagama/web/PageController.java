@@ -71,14 +71,14 @@ public class PageController {
             @RequestParam(required = false) String currency,
             RedirectAttributes redirect) {
         if (title.isBlank()) {
-            return flashError(redirect, "/trips", "A trip needs a title.");
+            return flashError(redirect, "/trips/new", "A trip needs a title.");
         }
         if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
-            return flashError(redirect, "/trips", "The end date cannot be before the start date.");
+            return flashError(redirect, "/trips/new", "The end date cannot be before the start date.");
         }
         String code = blankToNull(currency);
         if (code != null && code.length() != 3) {
-            return flashError(redirect, "/trips", "Use a three-letter currency code, such as RON or EUR.");
+            return flashError(redirect, "/trips/new", "Use a three-letter currency code, such as RON or EUR.");
         }
         TripView trip = service.createTrip(new TripRequest(
                 title.trim(),
@@ -88,6 +88,11 @@ public class PageController {
                 blankToNull(description),
                 code == null ? null : code.toUpperCase(Locale.ROOT)));
         return "redirect:/trips/" + trip.id();
+    }
+
+    @GetMapping("/trips/new")
+    public String newTrip() {
+        return "new-trip";
     }
 
     @GetMapping("/trips/{id}")

@@ -6,10 +6,10 @@
 <main class="container">
     <h1>Trips</h1>
 
-    <p th:if="${error}" role="alert" th:text="${error}"></p>
+    <p><a class="button" th:href="@{/trips/new}">New trip</a></p>
 
     <section th:if="${#lists.isEmpty(trips)}">
-        <p>No trips yet. Create your first one below.</p>
+        <p>No trips yet. Create one to get started.</p>
     </section>
 
     <section th:unless="${#lists.isEmpty(trips)}">
@@ -40,30 +40,6 @@
         </ul>
     </section>
 
-    <section>
-        <h2>New trip</h2>
-        <form method="post" th:action="@{/trips}">
-            <label data-field>Title
-                <input type="text" name="title" required maxlength="255">
-            </label>
-            <label data-field>Destination
-                <input type="text" name="destination" maxlength="255">
-            </label>
-            <label data-field>Start date
-                <input type="date" name="startDate">
-            </label>
-            <label data-field>End date
-                <input type="date" name="endDate">
-            </label>
-            <label data-field>Currency
-                <input type="text" name="currency" value="RON" maxlength="3">
-            </label>
-            <label data-field>Description
-                <textarea name="description" rows="3" maxlength="2000"></textarea>
-            </label>
-            <button type="submit">Create trip</button>
-        </form>
-    </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>

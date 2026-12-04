@@ -79,6 +79,11 @@ class WebUiIntegrationTest {
                 .andExpect(content().string(containsString("Alps")))
                 .andExpect(content().string(containsString("Chamonix")))
                 .andExpect(content().string(containsString("New trip")));
+
+        mockMvc.perform(get("/trips/new"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("new-trip"))
+                .andExpect(content().string(containsString("Create trip")));
     }
 
     @Test
