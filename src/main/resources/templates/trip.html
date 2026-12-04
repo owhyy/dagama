@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head(${trip.title})}"></head>
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header}"></header>
-<main>
+<main class="container">
     <nav aria-label="Breadcrumb">
         <a th:href="@{/trips}">Trips</a> /
         <span th:text="${trip.title}">Trip</span>
@@ -77,16 +77,16 @@
             <details>
                 <summary>Add a stop</summary>
                 <form method="post" th:action="@{/days/{id}/stops(id=${day.id})}">
-                    <label>Name
+                    <label data-field>Name
                         <input type="text" name="name" required maxlength="255">
                     </label>
-                    <label>Description
+                    <label data-field>Description
                         <textarea name="description" rows="2" maxlength="2000"></textarea>
                     </label>
-                    <label>Notes
+                    <label data-field>Notes
                         <textarea name="notes" rows="2" maxlength="4000"></textarea>
                     </label>
-                    <label>Duration (minutes)
+                    <label data-field>Duration (minutes)
                         <input type="number" name="durationMinutes" min="0" value="0">
                     </label>
                     <button type="submit">Add stop</button>
@@ -104,10 +104,10 @@
     <section>
         <h2>Add a day</h2>
         <form method="post" th:action="@{/trips/{id}/days(id=${trip.id})}">
-            <label>Date
+            <label data-field>Date
                 <input type="date" name="date">
             </label>
-            <label>Title
+            <label data-field>Title
                 <input type="text" name="title" maxlength="255">
             </label>
             <button type="submit">Add day</button>

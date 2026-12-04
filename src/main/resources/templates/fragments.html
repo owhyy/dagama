@@ -8,13 +8,13 @@
     <script th:src="@{/htmx.min.js}" defer></script>
 </head>
 <body>
-<header th:fragment="header">
+<header th:fragment="header" class="container mt-4">
     <nav>
         <a th:href="@{/trips}"><strong>DaGama</strong></a>
         <span>Travel itinerary planner</span>
     </nav>
 </header>
-<footer th:fragment="footer">
+<footer th:fragment="footer" class="container mt-8 mb-8">
     <small>DaGama · plan the trip, not the spreadsheet.</small>
 </footer>
 </body>

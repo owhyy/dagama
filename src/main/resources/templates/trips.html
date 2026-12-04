@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('Trips')}"></head>
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header}"></header>
-<main>
+<main class="container">
     <h1>Trips</h1>
 
     <p th:if="${error}" role="alert" th:text="${error}"></p>
@@ -43,22 +43,22 @@
     <section>
         <h2>New trip</h2>
         <form method="post" th:action="@{/trips}">
-            <label>Title
+            <label data-field>Title
                 <input type="text" name="title" required maxlength="255">
             </label>
-            <label>Destination
+            <label data-field>Destination
                 <input type="text" name="destination" maxlength="255">
             </label>
-            <label>Start date
+            <label data-field>Start date
                 <input type="date" name="startDate">
             </label>
-            <label>End date
+            <label data-field>End date
                 <input type="date" name="endDate">
             </label>
-            <label>Currency
+            <label data-field>Currency
                 <input type="text" name="currency" value="RON" maxlength="3">
             </label>
-            <label>Description
+            <label data-field>Description
                 <textarea name="description" rows="3" maxlength="2000"></textarea>
             </label>
             <button type="submit">Create trip</button>
