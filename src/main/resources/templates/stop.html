@@ -4,50 +4,57 @@
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <nav aria-label="Breadcrumb">
+    <nav aria-label="Breadcrumb" class="mb-4">
         <a th:href="@{/trips}">Trips</a> /
         <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip</a> /
         <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="|Day ${day.dayNumber}|">Day 1</a> /
         <span th:text="${stop.name}">Stop</span>
     </nav>
 
-    <p th:if="${error}" role="alert" th:text="${error}"></p>
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
-    <h1 th:text="${stop.name}">Stop</h1>
+    <div class="hstack mb-4">
+        <h1 th:text="${stop.name}">Stop</h1>
+        <span class="badge outline" th:if="${stop.durationMinutes > 0}">
+            <span th:text="${stop.durationMinutes}">0</span> min
+        </span>
+    </div>
+
     <p th:if="${stop.description}" th:text="${stop.description}">Description</p>
-    <p><span th:text="${stop.durationMinutes}">0</span> minutes</p>
 
-    <section th:if="${stop.notes}">
+    <section class="mb-8" th:if="${stop.notes}">
         <h2>Notes</h2>
         <pre th:text="${stop.notes}">Notes</pre>
     </section>
 
-    <section>
+    <section class="mb-8">
         <h2>Expenses</h2>
-        <table th:unless="${#lists.isEmpty(stop.expenses)}">
-            <thead>
-            <tr>
-                <th>Description</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="expense : ${stop.expenses}">
-                <td th:text="${expense.description}">Description</td>
-                <td th:text="${expense.category}">Category</td>
-                <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
-                <td>
-                    <form method="post"
-                          th:action="@{/expenses/{id}/delete(id=${expense.id})}"
-                          hx-confirm="Delete this expense?">
-                        <button type="submit">Delete</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="table" th:unless="${#lists.isEmpty(stop.expenses)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="expense : ${stop.expenses}">
+                    <td th:text="${expense.description}">Description</td>
+                    <td th:text="${expense.category}">Category</td>
+                    <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
+                    <td>
+                        <form method="post"
+                              th:action="@{/expenses/{id}/delete(id=${expense.id})}"
+                              hx-confirm="Delete this expense?">
+                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
         <p th:if="${#lists.isEmpty(stop.expenses)}">No expenses yet.</p>
         <p>
             <strong>Total:</strong>
@@ -76,34 +83,36 @@
         </details>
     </section>
 
-    <section>
+    <section class="mb-8">
         <h2>Photos</h2>
-        <ul th:unless="${#lists.isEmpty(photos)}">
-            <li th:each="photo : ${photos}">
-                <figure>
+        <p th:if="${#lists.isEmpty(photos)}">No photos yet.</p>
+
+        <div class="row mb-6" th:unless="${#lists.isEmpty(photos)}">
+            <div class="col-4" th:each="photo : ${photos}">
+                <figure class="card">
                     <img th:src="@{/photos/{id}(id=${photo.id})}"
                          th:alt="${photo.filename}"
                          loading="lazy">
-                    <figcaption>
-                        <span th:text="${photo.filename}">photo.jpg</span>
-                        (<span th:text="${photo.sizeBytes}">0</span> bytes)
+                    <figcaption class="hstack justify-between mt-4">
+                        <small th:text="${photo.filename}">photo.jpg</small>
+                        <form method="post"
+                              th:action="@{/photos/{id}/delete(id=${photo.id})}"
+                              hx-confirm="Delete this photo?">
+                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                        </form>
                     </figcaption>
                 </figure>
-                <form method="post"
-                      th:action="@{/photos/{id}/delete(id=${photo.id})}"
-                      hx-confirm="Delete this photo?">
-                    <button type="submit">Delete photo</button>
-                </form>
-            </li>
-        </ul>
-        <p th:if="${#lists.isEmpty(photos)}">No photos yet.</p>
+            </div>
+        </div>
 
         <form method="post"
               th:action="@{/stops/{id}/photos(id=${stop.id})}"
-              enctype="multipart/form-data">
-            <label data-field>Photo
-                <input type="file" name="file" accept="image/*" required>
-            </label>
+              enctype="multipart/form-data"
+              class="card">
+            <div data-field>
+                <label for="photo">Photo</label>
+                <input id="photo" type="file" name="file" accept="image/*" required>
+            </div>
             <button type="submit">Upload photo</button>
         </form>
     </section>
@@ -111,9 +120,8 @@
     <form method="post"
           th:action="@{/stops/{id}/delete(id=${stop.id})}"
           hx-confirm="Delete this stop, its expenses and photos?">
-        <button type="submit">Delete stop</button>
+        <button type="submit" class="outline" data-variant="danger">Delete stop</button>
     </form>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>

@@ -4,24 +4,29 @@
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <h1>Trips</h1>
+    <div class="hstack justify-between mb-6">
+        <h1>Trips</h1>
+        <a class="button" th:href="@{/trips/new}">New trip</a>
+    </div>
 
-    <p><a class="button" th:href="@{/trips/new}">New trip</a></p>
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
-    <section th:if="${#lists.isEmpty(trips)}">
-        <p>No trips yet. Create one to get started.</p>
-    </section>
+    <article class="card" th:if="${#lists.isEmpty(trips)}">
+        <h2>No trips yet</h2>
+        <p>Create your first trip with the <strong>New trip</strong> button above.</p>
+    </article>
 
-    <section th:unless="${#lists.isEmpty(trips)}">
-        <h2>Your trips</h2>
-        <ul>
-            <li th:each="trip : ${trips}">
-                <article>
-                    <h3>
-                        <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip title</a>
-                    </h3>
-                    <p th:if="${trip.destination}" th:text="${trip.destination}">Destination</p>
-                    <p th:if="${trip.startDate != null or trip.endDate != null}">
+    <div class="row" th:unless="${#lists.isEmpty(trips)}">
+        <div class="col-4" th:each="trip : ${trips}">
+            <article class="card">
+                <p th:if="${trip.destination}">
+                    <span class="badge outline" th:text="${trip.destination}">Destination</span>
+                </p>
+                <h3>
+                    <a class="unstyled" th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip title</a>
+                </h3>
+                <p th:if="${trip.startDate != null or trip.endDate != null}">
+                    <small>
                         <time th:if="${trip.startDate != null}"
                               th:datetime="${trip.startDate}"
                               th:text="${trip.startDate}">Start</time>
@@ -29,18 +34,16 @@
                         <time th:if="${trip.endDate != null}"
                               th:datetime="${trip.endDate}"
                               th:text="${trip.endDate}">End</time>
-                    </p>
-                    <p>
-                        <span th:text="${trip.dayCount}">0</span> days
-                        · <span th:text="${trip.currency}">RON</span>
-                    </p>
-                    <p><a th:href="@{/trips/{id}(id=${trip.id})}">View trip</a></p>
-                </article>
-            </li>
-        </ul>
-    </section>
-
+                    </small>
+                </p>
+                <p>
+                    <small><span th:text="${trip.dayCount}">0</span> days
+                        · <span th:text="${trip.currency}">RON</span></small>
+                </p>
+                <p><a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">View trip</a></p>
+            </article>
+        </div>
+    </div>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>
