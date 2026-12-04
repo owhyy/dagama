@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${trip.title})}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <nav aria-label="Breadcrumb">
+        <a th:href="@{/trips}">Trips</a> /
+        <span th:text="${trip.title}">Trip</span>
+    </nav>
+
+    <p th:if="${error}" role="alert" th:text="${error}"></p>
+
+    <h1 th:text="${trip.title}">Trip</h1>
+    <p th:if="${trip.destination}" th:text="${trip.destination}">Destination</p>
+    <p th:if="${trip.startDate != null or trip.endDate != null}">
+        <time th:if="${trip.startDate != null}"
+              th:datetime="${trip.startDate}"
+              th:text="${trip.startDate}">Start</time>
+        <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+        <time th:if="${trip.endDate != null}"
+              th:datetime="${trip.endDate}"
+              th:text="${trip.endDate}">End</time>
+    </p>
+    <p th:if="${trip.description}" th:text="${trip.description}">Description</p>
+
+    <section>
+        <h2>Summary</h2>
+        <dl>
+            <div>
+                <dt>Days</dt>
+                <dd th:text="${#lists.size(trip.days)}">0</dd>
+            </div>
+            <div>
+                <dt>Stops</dt>
+                <dd th:text="${stopCount}">0</dd>
+            </div>
+            <div>
+                <dt>Time</dt>
+                <dd><span th:text="${durationMinutes}">0</span> min</dd>
+            </div>
+            <div>
+                <dt>Expenses</dt>
+                <dd>
+                    <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
+                    <span th:text="${trip.currency}">RON</span>
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    <section>
+        <h2>Itinerary</h2>
+        <p th:if="${#lists.isEmpty(trip.days)}">No days yet. Add the first one below.</p>
+
+        <article th:each="day : ${trip.days}" th:id="|day-${day.id}|">
+            <header>
+                <h3>
+                    <span th:text="|Day ${day.dayNumber}|">Day 1</span>
+                    <span th:if="${day.title}" th:text="|· ${day.title}|">· Title</span>
+                </h3>
+                <p th:if="${day.date != null}">
+                    <time th:datetime="${day.date}" th:text="${day.date}">Date</time>
+                </p>
+            </header>
+
+            <ul th:unless="${#lists.isEmpty(day.stops)}">
+                <li th:each="stop : ${day.stops}">
+                    <a th:href="@{/stops/{id}(id=${stop.id})}" th:text="${stop.name}">Stop</a>
+                    <span th:if="${stop.durationMinutes > 0}">
+                        · <span th:text="${stop.durationMinutes}">0</span> min
+                    </span>
+                </li>
+            </ul>
+            <p th:if="${#lists.isEmpty(day.stops)}">No stops yet.</p>
+
+            <details>
+                <summary>Add a stop</summary>
+                <form method="post" th:action="@{/days/{id}/stops(id=${day.id})}">
+                    <label>Name
+                        <input type="text" name="name" required maxlength="255">
+                    </label>
+                    <label>Description
+                        <textarea name="description" rows="2" maxlength="2000"></textarea>
+                    </label>
+                    <label>Notes
+                        <textarea name="notes" rows="2" maxlength="4000"></textarea>
+                    </label>
+                    <label>Duration (minutes)
+                        <input type="number" name="durationMinutes" min="0" value="0">
+                    </label>
+                    <button type="submit">Add stop</button>
+                </form>
+            </details>
+
+            <form method="post"
+                  th:action="@{/days/{id}/delete(id=${day.id})}"
+                  hx-confirm="Delete this day and all of its stops?">
+                <button type="submit">Delete day</button>
+            </form>
+        </article>
+    </section>
+
+    <section>
+        <h2>Add a day</h2>
+        <form method="post" th:action="@{/trips/{id}/days(id=${trip.id})}">
+            <label>Date
+                <input type="date" name="date">
+            </label>
+            <label>Title
+                <input type="text" name="title" maxlength="255">
+            </label>
+            <button type="submit">Add day</button>
+        </form>
+    </section>
+
+    <form method="post"
+          th:action="@{/trips/{id}/delete(id=${trip.id})}"
+          hx-confirm="Delete this trip, its days, stops, expenses and photos?">
+        <button type="submit">Delete trip</button>
+    </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

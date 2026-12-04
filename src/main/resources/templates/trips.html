@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Trips')}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>Trips</h1>
+
+    <p th:if="${error}" role="alert" th:text="${error}"></p>
+
+    <section th:if="${#lists.isEmpty(trips)}">
+        <p>No trips yet. Create your first one below.</p>
+    </section>
+
+    <section th:unless="${#lists.isEmpty(trips)}">
+        <h2>Your trips</h2>
+        <ul>
+            <li th:each="trip : ${trips}">
+                <article>
+                    <h3>
+                        <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip title</a>
+                    </h3>
+                    <p th:if="${trip.destination}" th:text="${trip.destination}">Destination</p>
+                    <p th:if="${trip.startDate != null or trip.endDate != null}">
+                        <time th:if="${trip.startDate != null}"
+                              th:datetime="${trip.startDate}"
+                              th:text="${trip.startDate}">Start</time>
+                        <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+                        <time th:if="${trip.endDate != null}"
+                              th:datetime="${trip.endDate}"
+                              th:text="${trip.endDate}">End</time>
+                    </p>
+                    <p>
+                        <span th:text="${trip.dayCount}">0</span> days
+                        · <span th:text="${trip.currency}">RON</span>
+                    </p>
+                    <p><a th:href="@{/trips/{id}(id=${trip.id})}">View trip</a></p>
+                </article>
+            </li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>New trip</h2>
+        <form method="post" th:action="@{/trips}">
+            <label>Title
+                <input type="text" name="title" required maxlength="255">
+            </label>
+            <label>Destination
+                <input type="text" name="destination" maxlength="255">
+            </label>
+            <label>Start date
+                <input type="date" name="startDate">
+            </label>
+            <label>End date
+                <input type="date" name="endDate">
+            </label>
+            <label>Currency
+                <input type="text" name="currency" value="RON" maxlength="3">
+            </label>
+            <label>Description
+                <textarea name="description" rows="3" maxlength="2000"></textarea>
+            </label>
+            <button type="submit">Create trip</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

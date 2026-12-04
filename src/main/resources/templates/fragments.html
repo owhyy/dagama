@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · DaGama'">DaGama</title>
+    <link rel="stylesheet" th:href="@{/oat.css}">
+    <script th:src="@{/htmx.min.js}" defer></script>
+</head>
+<body>
+<header th:fragment="header">
+    <nav>
+        <a th:href="@{/trips}"><strong>DaGama</strong></a>
+        <span>Travel itinerary planner</span>
+    </nav>
+</header>
+<footer th:fragment="footer">
+    <small>DaGama · plan the trip, not the spreadsheet.</small>
+</footer>
+</body>
+</html>
