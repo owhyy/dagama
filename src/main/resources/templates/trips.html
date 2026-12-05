@@ -4,24 +4,18 @@
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header}"></header>
 <main class="container">
-    <div class="hstack justify-between mb-6">
-        <h1>Trips</h1>
-        <a class="button" th:href="@{/trips/new}">New trip</a>
-    </div>
+    <h1 class="mt-8">Trips</h1>
 
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
     <article class="card" th:if="${#lists.isEmpty(trips)}">
         <h2>No trips yet</h2>
-        <p>Create your first trip with the <strong>New trip</strong> button above.</p>
+        <p>Create your first trip to get started.</p>
     </article>
 
     <div class="row" th:unless="${#lists.isEmpty(trips)}">
         <div class="col-4" th:each="trip : ${trips}">
-            <article class="card">
-                <p th:if="${trip.destination}">
-                    <span class="badge outline" th:text="${trip.destination}">Destination</span>
-                </p>
+            <article class="card card-link">
                 <h3>
                     <a class="unstyled" th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip title</a>
                 </h3>
@@ -37,13 +31,18 @@
                     </small>
                 </p>
                 <p>
-                    <small><span th:text="${trip.dayCount}">0</span> days
-                        · <span th:text="${trip.currency}">RON</span></small>
+                    <small>
+                        <span th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
+                        <span th:if="${trip.destination}"> · </span>
+                        <span th:text="${trip.dayCount}">0</span> days
+                        · <span th:text="${trip.currency}">RON</span>
+                    </small>
                 </p>
-                <p><a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">View trip</a></p>
             </article>
         </div>
     </div>
+
+    <a class="button fab" th:href="@{/trips/new}">New trip</a>
 </main>
 </body>
 </html>
