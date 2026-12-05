@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · DaGama'">DaGama</title>
+    <link rel="stylesheet" th:href="@{/oat.css}">
+    <script th:src="@{/htmx.min.js}" defer></script>
+    <style>
+        .fab {
+            position: fixed;
+            inset-block-end: 1.5rem;
+            inset-inline-end: 1.5rem;
+            z-index: 10;
+            box-shadow: var(--shadow-medium);
+        }
+
+        main:has(.fab) {
+            padding-block-end: 6rem;
+        }
+
+        .card-link {
+            position: relative;
+        }
+
+        .card-link:hover {
+            box-shadow: var(--shadow-medium);
+        }
+
+        .card-link a::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius-medium);
+        }
+    </style>
+</head>
+<body>
+<header th:fragment="header" class="container mt-4">
+    <nav>
+        <a th:href="@{/trips}"><strong>DaGama</strong></a>
+        <span>Travel itinerary planner</span>
+    </nav>
+</header>
+</body>
+</html>

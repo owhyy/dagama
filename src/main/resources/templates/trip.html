@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${trip.title})}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <nav aria-label="Breadcrumb" class="mb-4">
+        <a th:href="@{/trips}">Trips</a> /
+        <span th:text="${trip.title}">Trip</span>
+    </nav>
+
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
+
+    <div class="hstack mb-4">
+        <h1 th:text="${trip.title}">Trip</h1>
+        <span class="badge outline" th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
+    </div>
+
+    <p th:if="${trip.startDate != null or trip.endDate != null}">
+        <small>
+            <time th:if="${trip.startDate != null}"
+                  th:datetime="${trip.startDate}"
+                  th:text="${trip.startDate}">Start</time>
+            <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+            <time th:if="${trip.endDate != null}"
+                  th:datetime="${trip.endDate}"
+                  th:text="${trip.endDate}">End</time>
+        </small>
+    </p>
+    <p th:if="${trip.description}" th:text="${trip.description}">Description</p>
+
+    <section class="mb-8">
+        <h2>Summary</h2>
+        <dl class="row">
+            <div class="col-3 card">
+                <dt><small>Days</small></dt>
+                <dd><strong th:text="${#lists.size(trip.days)}">0</strong></dd>
+            </div>
+            <div class="col-3 card">
+                <dt><small>Stops</small></dt>
+                <dd><strong th:text="${stopCount}">0</strong></dd>
+            </div>
+            <div class="col-3 card">
+                <dt><small>Time</small></dt>
+                <dd><strong><span th:text="${durationMinutes}">0</span> min</strong></dd>
+            </div>
+            <div class="col-3 card">
+                <dt><small>Expenses</small></dt>
+                <dd>
+                    <strong>
+                        <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
+                        <span th:text="${trip.currency}">RON</span>
+                    </strong>
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="mb-8">
+        <h2>Itinerary</h2>
+        <p th:if="${#lists.isEmpty(trip.days)}">No days yet. Add the first one below.</p>
+
+        <div class="vstack" th:unless="${#lists.isEmpty(trip.days)}">
+            <article class="card" th:each="day : ${trip.days}" th:id="|day-${day.id}|">
+                <div class="hstack justify-between mb-4">
+                    <h3>
+                        <span th:text="|Day ${day.dayNumber}|">Day 1</span>
+                        <span th:if="${day.title}" th:text="|· ${day.title}|">· Title</span>
+                    </h3>
+                    <small th:if="${day.date != null}">
+                        <time th:datetime="${day.date}" th:text="${day.date}">Date</time>
+                    </small>
+                </div>
+
+                <ul class="unstyled vstack gap-1 mb-4" th:unless="${#lists.isEmpty(day.stops)}">
+                    <li th:each="stop : ${day.stops}">
+                        <a th:href="@{/stops/{id}(id=${stop.id})}" th:text="${stop.name}">Stop</a>
+                        <small th:if="${stop.durationMinutes > 0}">
+                            · <span th:text="${stop.durationMinutes}">0</span> min
+                        </small>
+                    </li>
+                </ul>
+                <p th:if="${#lists.isEmpty(day.stops)}"><small>No stops yet.</small></p>
+
+                <details class="mb-4">
+                    <summary>Add a stop</summary>
+                    <form method="post" th:action="@{/days/{id}/stops(id=${day.id})}">
+                        <label data-field>Name
+                            <input type="text" name="name" required maxlength="255">
+                        </label>
+                        <label data-field>Description
+                            <textarea name="description" rows="2" maxlength="2000"></textarea>
+                        </label>
+                        <label data-field>Notes
+                            <textarea name="notes" rows="2" maxlength="4000"></textarea>
+                        </label>
+                        <label data-field>Duration (minutes)
+                            <input type="number" name="durationMinutes" min="0" value="0">
+                        </label>
+                        <button type="submit">Add stop</button>
+                    </form>
+                </details>
+
+                <form method="post"
+                      th:action="@{/days/{id}/delete(id=${day.id})}"
+                      hx-confirm="Delete this day and all of its stops?">
+                    <button type="submit" class="outline" data-variant="danger">Delete day</button>
+                </form>
+            </article>
+        </div>
+    </section>
+
+    <section class="mb-8">
+        <h2>Add a day</h2>
+        <form method="post" th:action="@{/trips/{id}/days(id=${trip.id})}" class="card">
+            <div class="row">
+                <label class="col-4" data-field>Date
+                    <input type="date" name="date">
+                </label>
+                <label class="col-8" data-field>Title
+                    <input type="text" name="title" maxlength="255">
+                </label>
+            </div>
+            <button type="submit">Add day</button>
+        </form>
+    </section>
+
+    <form method="post"
+          th:action="@{/trips/{id}/delete(id=${trip.id})}"
+          hx-confirm="Delete this trip, its days, stops, expenses and photos?">
+        <button type="submit" class="outline" data-variant="danger">Delete trip</button>
+    </form>
+</main>
+</body>
+</html>

@@ -7,6 +7,7 @@ import java.util.List;
 
 public record DayView(
         Long id,
+        Long tripId,
         int dayNumber,
         LocalDate date,
         String title,
@@ -15,6 +16,7 @@ public record DayView(
     public static DayView from(Day day) {
         return new DayView(
                 day.getId(),
+                day.getTrip().getId(),
                 day.getDayNumber(),
                 day.getDate(),
                 day.getTitle(),

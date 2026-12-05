@@ -46,6 +46,19 @@ REST endpoints live under `/api`. See the running app for the full surface:
 | POST/GET | `/api/stops/{id}/photos` | Upload / list photos |
 | GET/DELETE | `/api/photos/{id}` | Photo content / delete |
 
+## Web UI
+
+The server-rendered UI starts at <http://localhost:8080/trips>. Oat and htmx
+are vendored under `src/main/resources/static`; htmx only boosts navigation
+and adds delete confirmations, so every flow works with JavaScript disabled.
+
+| Path | Purpose |
+|---|---|
+| `GET /trips` | Trip list |
+| `GET /trips/new` | Create trip form |
+| `GET /trips/{id}` | Itinerary, totals, add day / add stop |
+| `GET /stops/{id}` | Stop notes, expenses, photos |
+
 ## Patterns
 
 MVC, layered architecture, Repository, DTO, Facade, Composite, Strategy.

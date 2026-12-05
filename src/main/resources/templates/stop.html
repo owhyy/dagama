@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${stop.name})}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <nav aria-label="Breadcrumb" class="mb-4">
+        <a th:href="@{/trips}">Trips</a> /
+        <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip</a> /
+        <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="|Day ${day.dayNumber}|">Day 1</a> /
+        <span th:text="${stop.name}">Stop</span>
+    </nav>
+
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
+
+    <div class="hstack mb-4">
+        <h1 th:text="${stop.name}">Stop</h1>
+        <span class="badge outline" th:if="${stop.durationMinutes > 0}">
+            <span th:text="${stop.durationMinutes}">0</span> min
+        </span>
+    </div>
+
+    <p th:if="${stop.description}" th:text="${stop.description}">Description</p>
+
+    <section class="mb-8" th:if="${stop.notes}">
+        <h2>Notes</h2>
+        <pre th:text="${stop.notes}">Notes</pre>
+    </section>
+
+    <section class="mb-8">
+        <h2>Expenses</h2>
+        <div class="table" th:unless="${#lists.isEmpty(stop.expenses)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="expense : ${stop.expenses}">
+                    <td th:text="${expense.description}">Description</td>
+                    <td th:text="${expense.category}">Category</td>
+                    <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
+                    <td>
+                        <form method="post"
+                              th:action="@{/expenses/{id}/delete(id=${expense.id})}"
+                              hx-confirm="Delete this expense?">
+                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${#lists.isEmpty(stop.expenses)}">No expenses yet.</p>
+        <p>
+            <strong>Total:</strong>
+            <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
+            <span th:text="${trip.currency}">RON</span>
+        </p>
+
+        <details>
+            <summary>Add an expense</summary>
+            <form method="post" th:action="@{/stops/{id}/expenses(id=${stop.id})}">
+                <label data-field>Description
+                    <input type="text" name="description" required maxlength="255">
+                </label>
+                <label data-field>Amount
+                    <input type="number" name="amount" min="0" step="0.01" value="0" required>
+                </label>
+                <label data-field>Category
+                    <select name="category">
+                        <option th:each="category : ${categories}"
+                                th:value="${category}"
+                                th:text="${category}">OTHER</option>
+                    </select>
+                </label>
+                <button type="submit">Add expense</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="mb-8">
+        <h2>Photos</h2>
+        <p th:if="${#lists.isEmpty(photos)}">No photos yet.</p>
+
+        <div class="row mb-6" th:unless="${#lists.isEmpty(photos)}">
+            <div class="col-4" th:each="photo : ${photos}">
+                <figure class="card">
+                    <img th:src="@{/photos/{id}(id=${photo.id})}"
+                         th:alt="${photo.filename}"
+                         loading="lazy">
+                    <figcaption class="hstack justify-between mt-4">
+                        <small th:text="${photo.filename}">photo.jpg</small>
+                        <form method="post"
+                              th:action="@{/photos/{id}/delete(id=${photo.id})}"
+                              hx-confirm="Delete this photo?">
+                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                        </form>
+                    </figcaption>
+                </figure>
+            </div>
+        </div>
+
+        <form method="post"
+              th:action="@{/stops/{id}/photos(id=${stop.id})}"
+              enctype="multipart/form-data"
+              class="card">
+            <div data-field>
+                <label for="photo">Photo</label>
+                <input id="photo" type="file" name="file" accept="image/*" required>
+            </div>
+            <button type="submit">Upload photo</button>
+        </form>
+    </section>
+
+    <form method="post"
+          th:action="@{/stops/{id}/delete(id=${stop.id})}"
+          hx-confirm="Delete this stop, its expenses and photos?">
+        <button type="submit" class="outline" data-variant="danger">Delete stop</button>
+    </form>
+</main>
+</body>
+</html>
