@@ -5,6 +5,7 @@ import java.time.Instant;
 
 public record ExpenseView(
         Long id,
+        Long stopId,
         String description,
         BigDecimal amount,
         ExpenseCategory category,
@@ -13,6 +14,7 @@ public record ExpenseView(
     public static ExpenseView from(Expense expense) {
         return new ExpenseView(
                 expense.getId(),
+                expense.getStop().getId(),
                 expense.getDescription(),
                 expense.getAmount(),
                 expense.getCategory(),

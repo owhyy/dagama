@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Trips')}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <h1 class="mt-8">Trips</h1>
+
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
+
+    <article class="card" th:if="${#lists.isEmpty(trips)}">
+        <h2>No trips yet</h2>
+        <p>Create your first trip to get started.</p>
+    </article>
+
+    <div class="row" th:unless="${#lists.isEmpty(trips)}">
+        <div class="col-4" th:each="trip : ${trips}">
+            <article class="card card-link">
+                <h3>
+                    <a class="unstyled" th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip title</a>
+                </h3>
+                <p th:if="${trip.startDate != null or trip.endDate != null}">
+                    <small>
+                        <time th:if="${trip.startDate != null}"
+                              th:datetime="${trip.startDate}"
+                              th:text="${trip.startDate}">Start</time>
+                        <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+                        <time th:if="${trip.endDate != null}"
+                              th:datetime="${trip.endDate}"
+                              th:text="${trip.endDate}">End</time>
+                    </small>
+                </p>
+                <p>
+                    <small>
+                        <span th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
+                        <span th:if="${trip.destination}"> · </span>
+                        <span th:text="${trip.dayCount}">0</span> days
+                        · <span th:text="${trip.currency}">RON</span>
+                    </small>
+                </p>
+            </article>
+        </div>
+    </div>
+
+    <a class="button fab" th:href="@{/trips/new}">New trip</a>
+</main>
+</body>
+</html>

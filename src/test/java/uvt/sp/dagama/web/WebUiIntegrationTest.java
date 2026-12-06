@@ -1,0 +1,189 @@
+package uvt.sp.dagama.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import uvt.sp.dagama.day.DayRepository;
+import uvt.sp.dagama.day.DayRequest;
+import uvt.sp.dagama.day.DayView;
+import uvt.sp.dagama.expense.ExpenseCategory;
+import uvt.sp.dagama.expense.ExpenseRepository;
+import uvt.sp.dagama.expense.ExpenseRequest;
+import uvt.sp.dagama.photo.Photo;
+import uvt.sp.dagama.photo.PhotoRepository;
+import uvt.sp.dagama.stop.Stop;
+import uvt.sp.dagama.stop.StopRepository;
+import uvt.sp.dagama.stop.StopRequest;
+import uvt.sp.dagama.stop.StopView;
+import uvt.sp.dagama.trip.TripRepository;
+import uvt.sp.dagama.trip.TripRequest;
+import uvt.sp.dagama.trip.TripService;
+import uvt.sp.dagama.trip.TripView;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class WebUiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TripService service;
+
+    @Autowired
+    private TripRepository trips;
+
+    @Autowired
+    private DayRepository days;
+
+    @Autowired
+    private StopRepository stops;
+
+    @Autowired
+    private ExpenseRepository expenses;
+
+    @Autowired
+    private PhotoRepository photos;
+
+    @Test
+    void listsTripsOnTheHomePage() throws Exception {
+        service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(get("/trips"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("trips"))
+                .andExpect(content().string(containsString("Alps")))
+                .andExpect(content().string(containsString("Chamonix")))
+                .andExpect(content().string(containsString("New trip")));
+
+        mockMvc.perform(get("/trips/new"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("new-trip"))
+                .andExpect(content().string(containsString("Create trip")));
+    }
+
+    @Test
+    void buildsAnItineraryAndUploadsAPhoto() throws Exception {
+        String tripRedirect = mockMvc.perform(post("/trips")
+                        .param("title", "Alps")
+                        .param("destination", "Chamonix")
+                        .param("startDate", "2026-06-01")
+                        .param("endDate", "2026-06-07")
+                        .param("currency", "EUR"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/trips/*"))
+                .andReturn().getResponse().getRedirectedUrl();
+        long tripId = idFrom(tripRedirect);
+
+        String dayRedirect = mockMvc.perform(post("/trips/" + tripId + "/days")
+                        .param("date", "2026-06-02")
+                        .param("title", "Aiguille du Midi"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        DayView day = service.getTrip(tripId).days().getFirst();
+        assertThat(dayRedirect).isEqualTo("/trips/" + tripId + "?openDay=" + day.id() + "#day-" + day.id());
+
+        String stopRedirect = mockMvc.perform(post("/days/" + day.id() + "/stops")
+                        .param("name", "Cable car")
+                        .param("description", "Up to 3842 m")
+                        .param("durationMinutes", "120"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+        long stopId = stops.findAll().getFirst().getId();
+        String stopPath = "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+        assertThat(stopRedirect).isEqualTo(stopPath);
+
+        mockMvc.perform(post("/stops/" + stopId + "/expenses")
+                        .param("description", "Tickets")
+                        .param("amount", "42.50")
+                        .param("category", "ACTIVITY"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(stopPath));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "peak.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart("/stops/" + stopId + "/photos").file(file))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(stopPath));
+
+        mockMvc.perform(get("/trips/" + tripId + "?open=" + stopId))
+                .andExpect(status().isOk())
+                .andExpect(view().name("trip"))
+                .andExpect(content().string(containsString("id=\"day-")))
+                .andExpect(content().string(containsString("open=\"open\"")))
+                .andExpect(content().string(containsString("Cable car")))
+                .andExpect(content().string(containsString("Tickets")))
+                .andExpect(content().string(containsString("42.50")))
+                .andExpect(content().string(containsString("peak.jpg")));
+
+        Photo photo = photos.findAll().getFirst();
+        mockMvc.perform(get("/photos/" + photo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(content().bytes(new byte[]{1, 2, 3}));
+
+        mockMvc.perform(post("/photos/" + photo.getId() + "/delete"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(stopPath));
+        assertThat(photos.count()).isZero();
+
+        mockMvc.perform(get("/trips/" + tripId))
+                .andExpect(status().isOk())
+                .andExpect(view().name("trip"))
+                .andExpect(content().string(containsString("Aiguille du Midi")))
+                .andExpect(content().string(containsString("Cable car")))
+                .andExpect(content().string(containsString("120")));
+    }
+
+    @Test
+    void deletesATripWithItsChildren() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Weekend", "Sibiu", null, null, null, "RON"));
+        DayView day = service.addDay(trip.id(), new DayRequest(null, null, "Old town"));
+        StopView stop = service.addStop(day.id(), new StopRequest("Museum", null, 60, null));
+        service.addExpense(stop.id(), new ExpenseRequest("Ticket", new BigDecimal("15.00"), ExpenseCategory.ACTIVITY));
+        Stop entity = stops.findById(stop.id()).orElseThrow();
+        Photo photo = new Photo(entity, "map.png", "image/png", new byte[]{1, 2});
+        entity.getPhotos().add(photo);
+        photos.save(photo);
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/delete"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips"));
+
+        assertThat(trips.findById(trip.id())).isEmpty();
+        assertThat(days.findById(day.id())).isEmpty();
+        assertThat(stops.findById(stop.id())).isEmpty();
+        assertThat(expenses.count()).isZero();
+        assertThat(photos.count()).isZero();
+    }
+
+    private static long idFrom(String url) {
+        return Long.parseLong(url.substring(url.lastIndexOf('/') + 1));
+    }
+}

@@ -1,7 +1,7 @@
 # DaGama
 
 A small travel itinerary planner: **Trip → Day → Stop**.
-Each stop has notes, a description, a duration, expenses, and photos.
+Each stop has a description, a duration, expenses, and photos.
 
 ## Stack
 
@@ -45,6 +45,18 @@ REST endpoints live under `/api`. See the running app for the full surface:
 | GET | `/api/trips/{id}/summary` | Trip totals |
 | POST/GET | `/api/stops/{id}/photos` | Upload / list photos |
 | GET/DELETE | `/api/photos/{id}` | Photo content / delete |
+
+## Web UI
+
+The server-rendered UI starts at <http://localhost:8080/trips>. Oat and htmx
+are vendored under `src/main/resources/static`; htmx only boosts navigation
+and adds delete confirmations, so every flow works with JavaScript disabled.
+
+| Path | Purpose |
+|---|---|
+| `GET /trips` | Trip list |
+| `GET /trips/new` | Create trip form |
+| `GET /trips/{id}` | Whole itinerary tree: days, stops, expenses, photos |
 
 ## Patterns
 

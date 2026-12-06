@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Size;
 public record StopRequest(
         @NotBlank @Size(max = 255) String name,
         @Size(max = 2000) String description,
-        @Size(max = 4000) String notes,
         @PositiveOrZero int durationMinutes,
         @PositiveOrZero Integer sortOrder
 ) {

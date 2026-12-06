@@ -85,7 +85,7 @@ public class TripService {
                 : stops.findTopByDayIdOrderBySortOrderDesc(dayId)
                         .map(stop -> stop.getSortOrder() + 1)
                         .orElse(1);
-        Stop stop = new Stop(day, request.name(), request.description(), request.notes(),
+        Stop stop = new Stop(day, request.name(), request.description(),
                 request.durationMinutes(), sortOrder);
         day.getStops().add(stop);
         return StopView.from(stops.save(stop));

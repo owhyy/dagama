@@ -39,9 +39,6 @@ public class Stop implements ItineraryComponent {
     @Column(length = 2000)
     private String description;
 
-    @Column(length = 4000)
-    private String notes;
-
     private int durationMinutes;
 
     @Column(name = "sort_order", nullable = false)
@@ -58,12 +55,11 @@ public class Stop implements ItineraryComponent {
     protected Stop() {
     }
 
-    public Stop(Day day, String name, String description, String notes,
+    public Stop(Day day, String name, String description,
                 int durationMinutes, int sortOrder) {
         this.day = day;
         this.name = name;
         this.description = description;
-        this.notes = notes;
         this.durationMinutes = durationMinutes;
         this.sortOrder = sortOrder;
     }
@@ -97,10 +93,6 @@ public class Stop implements ItineraryComponent {
 
     public String getDescription() {
         return description;
-    }
-
-    public String getNotes() {
-        return notes;
     }
 
     public int getDurationMinutes() {
