@@ -161,6 +161,48 @@ class WebUiIntegrationTest {
     }
 
     @Test
+    void editsATrip() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(get("/trips/" + trip.id() + "/edit"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("edit-trip"))
+                .andExpect(content().string(containsString("Alps")))
+                .andExpect(content().string(containsString("Chamonix")))
+                .andExpect(content().string(containsString("Save changes")));
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Alps 2027")
+                        .param("destination", "Zermatt")
+                        .param("startDate", "2027-07-01")
+                        .param("endDate", "2027-07-05")
+                        .param("description", "A longer hike")
+                        .param("currency", "CHF"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()));
+
+        TripView updated = service.getTrip(trip.id());
+        assertThat(updated.title()).isEqualTo("Alps 2027");
+        assertThat(updated.destination()).isEqualTo("Zermatt");
+        assertThat(updated.startDate()).isEqualTo(LocalDate.of(2027, 7, 1));
+        assertThat(updated.endDate()).isEqualTo(LocalDate.of(2027, 7, 5));
+        assertThat(updated.description()).isEqualTo("A longer hike");
+        assertThat(updated.currency()).isEqualTo("CHF");
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Bad dates")
+                        .param("startDate", "2027-07-05")
+                        .param("endDate", "2027-07-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id() + "/edit"));
+
+        assertThat(service.getTrip(trip.id()).title()).isEqualTo("Alps 2027");
+    }
+
+    @Test
     void deletesATripWithItsChildren() throws Exception {
         TripView trip = service.createTrip(new TripRequest(
                 "Weekend", "Sibiu", null, null, null, "RON"));

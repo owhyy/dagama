@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -97,6 +98,73 @@ class TripApiIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Not Found"))
                 .andExpect(jsonPath("$.detail").value("Trip 999999 not found"));
+    }
+
+    @Test
+    void updatesTrip() throws Exception {
+        String location = mockMvc.perform(post("/api/trips")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Old title", "destination": "Cluj", "currency": "RON"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mockMvc.perform(put(location)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "New title",
+                                  "destination": "Brasov",
+                                  "startDate": "2026-05-02",
+                                  "endDate": "2026-05-09",
+                                  "description": "Updated plans",
+                                  "currency": "EUR"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("New title"))
+                .andExpect(jsonPath("$.destination").value("Brasov"))
+                .andExpect(jsonPath("$.startDate").value("2026-05-02"))
+                .andExpect(jsonPath("$.endDate").value("2026-05-09"))
+                .andExpect(jsonPath("$.description").value("Updated plans"))
+                .andExpect(jsonPath("$.currency").value("EUR"));
+
+        mockMvc.perform(get(location))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("New title"));
+
+        mockMvc.perform(put("/api/trips/999999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Missing"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Trip 999999 not found"));
+    }
+
+    @Test
+    void rejectsInvalidUpdateBody() throws Exception {
+        String location = mockMvc.perform(post("/api/trips")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Valid trip"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mockMvc.perform(put(location)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": " ",
+                                  "startDate": "2026-05-07",
+                                  "endDate": "2026-05-01"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors", hasSize(2)));
     }
 
     @Test

@@ -13,6 +13,7 @@
 
     <div class="hstack mb-4">
         <h1 th:text="${trip.title}">Trip</h1>
+        <a class="button outline" th:href="@{/trips/{id}/edit(id=${trip.id})}">Edit trip</a>
     </div>
 
     <p th:if="${trip.destination}">

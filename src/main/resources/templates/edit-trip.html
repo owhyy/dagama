@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Edit trip')}"></head>
+<body hx-boost:inherited="true">
+<header th:replace="~{fragments :: header}"></header>
+<main class="container">
+    <nav aria-label="Breadcrumb" class="mb-4">
+        <a th:href="@{/trips}">Trips</a> /
+        <a th:href="@{/trips/{id}(id=${trip.id})}" th:text="${trip.title}">Trip</a> /
+        <span>Edit</span>
+    </nav>
+
+    <h1 class="mb-6">Edit trip</h1>
+
+    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
+
+    <div class="row">
+        <div class="col-8">
+            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}" class="card">
+                <label data-field>Title
+                    <input type="text" name="title" required maxlength="255" th:value="${trip.title}">
+                </label>
+                <label data-field>Destination
+                    <input type="text" name="destination" maxlength="255" th:value="${trip.destination}">
+                </label>
+                <div class="row">
+                    <label class="col-4" data-field>Start date
+                        <input type="date" name="startDate" th:value="${trip.startDate}">
+                    </label>
+                    <label class="col-4" data-field>End date
+                        <input type="date" name="endDate" th:value="${trip.endDate}">
+                    </label>
+                    <label class="col-4" data-field>Currency
+                        <input type="text" name="currency" maxlength="3" th:value="${trip.currency}">
+                    </label>
+                </div>
+                <label data-field>Description
+                    <textarea name="description" rows="3" maxlength="2000" th:text="${trip.description}"></textarea>
+                </label>
+                <div class="hstack">
+                    <button type="submit">Save changes</button>
+                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

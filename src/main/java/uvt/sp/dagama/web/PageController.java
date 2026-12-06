@@ -71,29 +71,42 @@ public class PageController {
             @RequestParam(required = false) String description,
             @RequestParam(required = false) String currency,
             RedirectAttributes redirect) {
-        if (title.isBlank()) {
-            return flashError(redirect, "/trips/new", "A trip needs a title.");
+        String error = tripFormError(title, startDate, endDate, currency);
+        if (error != null) {
+            return flashError(redirect, "/trips/new", error);
         }
-        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
-            return flashError(redirect, "/trips/new", "The end date cannot be before the start date.");
-        }
-        String code = blankToNull(currency);
-        if (code != null && code.length() != 3) {
-            return flashError(redirect, "/trips/new", "Use a three-letter currency code, such as RON or EUR.");
-        }
-        TripView trip = service.createTrip(new TripRequest(
-                title.trim(),
-                blankToNull(destination),
-                startDate,
-                endDate,
-                blankToNull(description),
-                code == null ? null : code.toUpperCase(Locale.ROOT)));
+        TripView trip = service.createTrip(tripRequest(title, destination, startDate, endDate,
+                description, currency));
         return "redirect:/trips/" + trip.id();
     }
 
     @GetMapping("/trips/new")
     public String newTrip() {
         return "new-trip";
+    }
+
+    @GetMapping("/trips/{id}/edit")
+    public String editTrip(@PathVariable long id, Model model) {
+        model.addAttribute("trip", service.getTrip(id));
+        return "edit-trip";
+    }
+
+    @PostMapping("/trips/{id}/edit")
+    public String updateTrip(
+            @PathVariable long id,
+            @RequestParam(defaultValue = "") String title,
+            @RequestParam(required = false) String destination,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) String currency,
+            RedirectAttributes redirect) {
+        String error = tripFormError(title, startDate, endDate, currency);
+        if (error != null) {
+            return flashError(redirect, "/trips/" + id + "/edit", error);
+        }
+        service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
+        return "redirect:/trips/" + id;
     }
 
     @GetMapping("/trips/{id}")
@@ -268,6 +281,32 @@ public class PageController {
 
     private static String stopPath(long tripId, long stopId) {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+    }
+
+    private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {
+        if (title.isBlank()) {
+            return "A trip needs a title.";
+        }
+        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+            return "The end date cannot be before the start date.";
+        }
+        String code = blankToNull(currency);
+        if (code != null && code.length() != 3) {
+            return "Use a three-letter currency code, such as RON or EUR.";
+        }
+        return null;
+    }
+
+    private static TripRequest tripRequest(String title, String destination, LocalDate startDate,
+                                           LocalDate endDate, String description, String currency) {
+        String code = blankToNull(currency);
+        return new TripRequest(
+                title.trim(),
+                blankToNull(destination),
+                startDate,
+                endDate,
+                blankToNull(description),
+                code == null ? null : code.toUpperCase(Locale.ROOT));
     }
 
     private static String flashError(RedirectAttributes redirect, String path, String message) {
