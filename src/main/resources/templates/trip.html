@@ -2,16 +2,11 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${trip.title})}"></head>
 <body hx-boost:inherited="true">
-<header th:replace="~{fragments :: header}"></header>
+<header th:replace="~{fragments :: header(${trip.title})}"></header>
 <main class="container">
-    <nav aria-label="Breadcrumb" class="mb-4">
-        <a th:href="@{/trips}">Trips</a> /
-        <span th:text="${trip.title}">Trip</span>
-    </nav>
-
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
-    <div class="hstack mb-4">
+    <div class="hstack mt-8 mb-4">
         <h1 th:text="${trip.title}">Trip</h1>
     </div>
 
