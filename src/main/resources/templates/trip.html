@@ -13,9 +13,11 @@
 
     <div class="hstack mb-4">
         <h1 th:text="${trip.title}">Trip</h1>
-        <span class="badge outline" th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
     </div>
 
+    <p th:if="${trip.destination}">
+        <strong>Destination:</strong> <span th:text="${trip.destination}">Destination</span>
+    </p>
     <p th:if="${trip.startDate != null or trip.endDate != null}">
         <small>
             <time th:if="${trip.startDate != null}"
