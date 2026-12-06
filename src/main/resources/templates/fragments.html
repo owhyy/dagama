@@ -11,9 +11,17 @@
             padding-inline: 2rem;
         }
 
+        header.container {
+            padding-block-start: 3rem;
+        }
+
         @media (max-width: 768px) {
             .container {
                 padding-inline: 1rem;
+            }
+
+            header.container {
+                padding-block-start: 1.5rem;
             }
         }
 
@@ -54,10 +62,9 @@
     </style>
 </head>
 <body>
-<header th:fragment="header" class="container mt-4">
+<header th:fragment="header" class="container">
     <nav>
         <a th:href="@{/trips}"><strong>DaGama</strong></a>
-        <span>Travel itinerary planner</span>
     </nav>
 </header>
 </body>
