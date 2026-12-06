@@ -1,7 +1,7 @@
 # DaGama
 
 A small travel itinerary planner: **Trip → Day → Stop**.
-Each stop has notes, a description, a duration, expenses, and photos.
+Each stop has a description, a duration, expenses, and photos.
 
 ## Stack
 

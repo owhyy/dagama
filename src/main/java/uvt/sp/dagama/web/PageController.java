@@ -166,7 +166,6 @@ public class PageController {
         StopView stop = service.addStop(id, new StopRequest(
                 name.trim(),
                 blankToNull(description),
-                null,
                 durationMinutes,
                 null));
         return stopRedirect(stop.tripId(), stop.id());

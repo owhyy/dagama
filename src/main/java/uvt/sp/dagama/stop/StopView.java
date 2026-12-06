@@ -10,7 +10,6 @@ public record StopView(
         Long tripId,
         String name,
         String description,
-        String notes,
         int durationMinutes,
         int sortOrder,
         List<ExpenseView> expenses
@@ -22,7 +21,6 @@ public record StopView(
                 stop.getDay().getTrip().getId(),
                 stop.getName(),
                 stop.getDescription(),
-                stop.getNotes(),
                 stop.getDurationMinutes(),
                 stop.getSortOrder(),
                 stop.getExpenses().stream().map(ExpenseView::from).toList());

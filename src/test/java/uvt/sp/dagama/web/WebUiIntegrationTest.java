@@ -162,7 +162,7 @@ class WebUiIntegrationTest {
         TripView trip = service.createTrip(new TripRequest(
                 "Weekend", "Sibiu", null, null, null, "RON"));
         DayView day = service.addDay(trip.id(), new DayRequest(null, null, "Old town"));
-        StopView stop = service.addStop(day.id(), new StopRequest("Museum", null, null, 60, null));
+        StopView stop = service.addStop(day.id(), new StopRequest("Museum", null, 60, null));
         service.addExpense(stop.id(), new ExpenseRequest("Ticket", new BigDecimal("15.00"), ExpenseCategory.ACTIVITY));
         Stop entity = stops.findById(stop.id()).orElseThrow();
         Photo photo = new Photo(entity, "map.png", "image/png", new byte[]{1, 2});

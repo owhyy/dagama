@@ -49,7 +49,6 @@ class ItineraryApiIntegrationTest {
                                 {
                                   "name": "Bran Castle",
                                   "description": "Hilltop fortress",
-                                  "notes": "Book tickets ahead",
                                   "durationMinutes": 120
                                 }
                                 """))
@@ -86,7 +85,7 @@ class ItineraryApiIntegrationTest {
 
         mockMvc.perform(get("/api/stops/" + stopId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.notes").value("Book tickets ahead"));
+                .andExpect(jsonPath("$.description").value("Hilltop fortress"));
 
         mockMvc.perform(get("/api/expenses/" + expenseId))
                 .andExpect(status().isOk())
