@@ -113,26 +113,27 @@ class WebUiIntegrationTest {
                         .param("notes", "Bring a jacket")
                         .param("durationMinutes", "120"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/stops/*"))
                 .andReturn().getResponse().getRedirectedUrl();
-        long stopId = idFrom(stopRedirect);
+        long stopId = stops.findAll().getFirst().getId();
+        String stopPath = "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+        assertThat(stopRedirect).isEqualTo(stopPath);
 
         mockMvc.perform(post("/stops/" + stopId + "/expenses")
                         .param("description", "Tickets")
                         .param("amount", "42.50")
                         .param("category", "ACTIVITY"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/stops/" + stopId));
+                .andExpect(redirectedUrl(stopPath));
 
         MockMultipartFile file = new MockMultipartFile(
                 "file", "peak.jpg", "image/jpeg", new byte[]{1, 2, 3});
         mockMvc.perform(multipart("/stops/" + stopId + "/photos").file(file))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/stops/" + stopId));
+                .andExpect(redirectedUrl(stopPath));
 
-        mockMvc.perform(get("/stops/" + stopId))
+        mockMvc.perform(get("/trips/" + tripId))
                 .andExpect(status().isOk())
-                .andExpect(view().name("stop"))
+                .andExpect(view().name("trip"))
                 .andExpect(content().string(containsString("Cable car")))
                 .andExpect(content().string(containsString("Tickets")))
                 .andExpect(content().string(containsString("42.50")))
@@ -146,7 +147,7 @@ class WebUiIntegrationTest {
 
         mockMvc.perform(post("/photos/" + photo.getId() + "/delete"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/stops/" + stopId));
+                .andExpect(redirectedUrl(stopPath));
         assertThat(photos.count()).isZero();
 
         mockMvc.perform(get("/trips/" + tripId))

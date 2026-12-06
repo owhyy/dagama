@@ -35,6 +35,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /** Server-rendered pages for the itinerary UI. */
 @Controller
@@ -96,7 +97,9 @@ public class PageController {
     }
 
     @GetMapping("/trips/{id}")
-    public String trip(@PathVariable long id, Model model) {
+    public String trip(@PathVariable long id,
+                       @RequestParam(required = false) Long open,
+                       Model model) {
         TripView trip = service.getTrip(id);
         List<StopView> allStops = trip.days().stream()
                 .flatMap(day -> day.stops().stream())
@@ -108,7 +111,20 @@ public class PageController {
                 .flatMap(stop -> stop.expenses().stream())
                 .map(ExpenseView::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
+        model.addAttribute("stopTotals", allStops.stream()
+                .collect(Collectors.toMap(StopView::id, PageController::sumExpenses)));
+        model.addAttribute("photosByStop", allStops.stream()
+                .collect(Collectors.toMap(StopView::id,
+                        stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
+        model.addAttribute("categories", ExpenseCategory.values());
+        model.addAttribute("openStop", open);
         return "trip";
+    }
+
+    private static BigDecimal sumExpenses(StopView stop) {
+        return stop.expenses().stream()
+                .map(ExpenseView::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @PostMapping("/trips/{id}/delete")
@@ -154,26 +170,7 @@ public class PageController {
                 blankToNull(notes),
                 durationMinutes,
                 null));
-        return "redirect:/stops/" + stop.id();
-    }
-
-    @GetMapping("/stops/{id}")
-    public String stop(@PathVariable long id, Model model) {
-        StopView stop = service.getStop(id);
-        TripView trip = service.getTrip(stop.tripId());
-        DayView day = trip.days().stream()
-                .filter(candidate -> candidate.id().equals(stop.dayId()))
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("Day", stop.dayId()));
-        model.addAttribute("stop", stop);
-        model.addAttribute("trip", trip);
-        model.addAttribute("day", day);
-        model.addAttribute("photos", photos.findByStopIdOrderByUploadedAtAsc(id));
-        model.addAttribute("categories", ExpenseCategory.values());
-        model.addAttribute("totalExpenses", stop.expenses().stream()
-                .map(ExpenseView::amount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add));
-        return "stop";
+        return stopRedirect(stop.tripId(), stop.id());
     }
 
     @PostMapping("/stops/{id}/delete")
@@ -190,21 +187,23 @@ public class PageController {
             @RequestParam(defaultValue = "0") BigDecimal amount,
             @RequestParam(defaultValue = "OTHER") ExpenseCategory category,
             RedirectAttributes redirect) {
+        StopView stop = service.getStop(id);
         if (description.isBlank()) {
-            return flashError(redirect, "/stops/" + id, "An expense needs a description.");
+            return flashError(redirect, stopPath(stop.tripId(), id), "An expense needs a description.");
         }
         if (amount == null || amount.signum() < 0) {
-            return flashError(redirect, "/stops/" + id, "The amount cannot be negative.");
+            return flashError(redirect, stopPath(stop.tripId(), id), "The amount cannot be negative.");
         }
         service.addExpense(id, new ExpenseRequest(description.trim(), amount, category));
-        return "redirect:/stops/" + id;
+        return stopRedirect(stop.tripId(), id);
     }
 
     @PostMapping("/expenses/{id}/delete")
     public String deleteExpense(@PathVariable long id) {
         ExpenseView expense = service.getExpense(id);
+        StopView stop = service.getStop(expense.stopId());
         service.deleteExpense(id);
-        return "redirect:/stops/" + expense.stopId();
+        return stopRedirect(stop.tripId(), stop.id());
     }
 
     @PostMapping("/stops/{id}/photos")
@@ -213,19 +212,21 @@ public class PageController {
             @PathVariable long id,
             @RequestParam(value = "file", required = false) MultipartFile file,
             RedirectAttributes redirect) throws IOException {
+        StopView stopView = service.getStop(id);
+        String path = stopPath(stopView.tripId(), id);
         if (file == null || file.isEmpty()) {
-            return flashError(redirect, "/stops/" + id, "Choose an image to upload.");
+            return flashError(redirect, path, "Choose an image to upload.");
         }
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
-            return flashError(redirect, "/stops/" + id, "Only image files can be uploaded.");
+            return flashError(redirect, path, "Only image files can be uploaded.");
         }
         Stop stop = stops.findById(id).orElseThrow(() -> new NotFoundException("Stop", id));
         String filename = blankToNull(file.getOriginalFilename());
         Photo photo = new Photo(stop, filename == null ? "photo" : filename, contentType, file.getBytes());
         stop.getPhotos().add(photo);
         photos.save(photo);
-        return "redirect:/stops/" + id;
+        return stopRedirect(stopView.tripId(), id);
     }
 
     @GetMapping("/photos/{id}")
@@ -250,9 +251,18 @@ public class PageController {
         Photo photo = photos.findById(id).orElseThrow(() -> new NotFoundException("Photo", id));
         Stop stop = photo.getStop();
         long stopId = stop.getId();
+        long tripId = service.getStop(stopId).tripId();
         stop.getPhotos().remove(photo);
         photos.delete(photo);
-        return "redirect:/stops/" + stopId;
+        return stopRedirect(tripId, stopId);
+    }
+
+    private static String stopRedirect(long tripId, long stopId) {
+        return "redirect:" + stopPath(tripId, stopId);
+    }
+
+    private static String stopPath(long tripId, long stopId) {
+        return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
     }
 
     private static String flashError(RedirectAttributes redirect, String path, String message) {

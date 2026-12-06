@@ -56,8 +56,7 @@ and adds delete confirmations, so every flow works with JavaScript disabled.
 |---|---|
 | `GET /trips` | Trip list |
 | `GET /trips/new` | Create trip form |
-| `GET /trips/{id}` | Itinerary, totals, add day / add stop |
-| `GET /stops/{id}` | Stop notes, expenses, photos |
+| `GET /trips/{id}` | Whole itinerary tree: days, stops, expenses, photos |
 
 ## Patterns
 
