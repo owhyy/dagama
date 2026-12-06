@@ -99,13 +99,14 @@ class WebUiIntegrationTest {
                 .andReturn().getResponse().getRedirectedUrl();
         long tripId = idFrom(tripRedirect);
 
-        mockMvc.perform(post("/trips/" + tripId + "/days")
+        String dayRedirect = mockMvc.perform(post("/trips/" + tripId + "/days")
                         .param("date", "2026-06-02")
                         .param("title", "Aiguille du Midi"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/trips/" + tripId));
+                .andReturn().getResponse().getRedirectedUrl();
 
         DayView day = service.getTrip(tripId).days().getFirst();
+        assertThat(dayRedirect).isEqualTo("/trips/" + tripId + "?openDay=" + day.id() + "#day-" + day.id());
 
         String stopRedirect = mockMvc.perform(post("/days/" + day.id() + "/stops")
                         .param("name", "Cable car")
@@ -130,9 +131,11 @@ class WebUiIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(stopPath));
 
-        mockMvc.perform(get("/trips/" + tripId))
+        mockMvc.perform(get("/trips/" + tripId + "?open=" + stopId))
                 .andExpect(status().isOk())
                 .andExpect(view().name("trip"))
+                .andExpect(content().string(containsString("id=\"day-")))
+                .andExpect(content().string(containsString("open=\"open\"")))
                 .andExpect(content().string(containsString("Cable car")))
                 .andExpect(content().string(containsString("Tickets")))
                 .andExpect(content().string(containsString("42.50")))

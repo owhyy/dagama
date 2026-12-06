@@ -99,6 +99,7 @@ public class PageController {
     @GetMapping("/trips/{id}")
     public String trip(@PathVariable long id,
                        @RequestParam(required = false) Long open,
+                       @RequestParam(required = false) Long openDay,
                        Model model) {
         TripView trip = service.getTrip(id);
         List<StopView> allStops = trip.days().stream()
@@ -118,6 +119,11 @@ public class PageController {
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
+        model.addAttribute("openDay", allStops.stream()
+                .filter(stop -> stop.id().equals(open))
+                .map(StopView::dayId)
+                .findFirst()
+                .orElse(openDay));
         return "trip";
     }
 
@@ -138,8 +144,8 @@ public class PageController {
             @PathVariable long id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String title) {
-        service.addDay(id, new DayRequest(null, date, blankToNull(title)));
-        return "redirect:/trips/" + id;
+        DayView day = service.addDay(id, new DayRequest(null, date, blankToNull(title)));
+        return "redirect:/trips/" + id + "?openDay=" + day.id() + "#day-" + day.id();
     }
 
     @PostMapping("/days/{id}/delete")
@@ -175,7 +181,8 @@ public class PageController {
     public String deleteStop(@PathVariable long id) {
         StopView stop = service.getStop(id);
         service.deleteStop(id);
-        return "redirect:/trips/" + stop.tripId();
+        return "redirect:/trips/" + stop.tripId()
+                + "?openDay=" + stop.dayId() + "#day-" + stop.dayId();
     }
 
     @PostMapping("/stops/{id}/expenses")
