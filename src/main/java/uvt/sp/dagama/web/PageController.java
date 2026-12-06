@@ -154,7 +154,6 @@ public class PageController {
             @PathVariable long id,
             @RequestParam(defaultValue = "") String name,
             @RequestParam(required = false) String description,
-            @RequestParam(required = false) String notes,
             @RequestParam(defaultValue = "0") int durationMinutes,
             RedirectAttributes redirect) {
         DayView day = service.getDay(id);
@@ -167,7 +166,7 @@ public class PageController {
         StopView stop = service.addStop(id, new StopRequest(
                 name.trim(),
                 blankToNull(description),
-                blankToNull(notes),
+                null,
                 durationMinutes,
                 null));
         return stopRedirect(stop.tripId(), stop.id());

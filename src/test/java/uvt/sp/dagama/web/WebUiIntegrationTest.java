@@ -110,7 +110,6 @@ class WebUiIntegrationTest {
         String stopRedirect = mockMvc.perform(post("/days/" + day.id() + "/stops")
                         .param("name", "Cable car")
                         .param("description", "Up to 3842 m")
-                        .param("notes", "Bring a jacket")
                         .param("durationMinutes", "120"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
