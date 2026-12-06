@@ -7,6 +7,20 @@
     <link rel="stylesheet" th:href="@{/oat.css}">
     <script th:src="@{/htmx.min.js}" defer></script>
     <style>
+        .container {
+            padding-inline: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding-inline: 1rem;
+            }
+        }
+
+        main {
+            padding-block-end: 2rem;
+        }
+
         .fab {
             position: fixed;
             inset-block-end: 1.5rem;

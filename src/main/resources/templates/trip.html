@@ -127,7 +127,8 @@
 
     <form method="post"
           th:action="@{/trips/{id}/delete(id=${trip.id})}"
-          hx-confirm="Delete this trip, its days, stops, expenses and photos?">
+          hx-confirm="Delete this trip, its days, stops, expenses and photos?"
+          class="mt-8 mb-4">
         <button type="submit" class="outline" data-variant="danger">Delete trip</button>
     </form>
 </main>
