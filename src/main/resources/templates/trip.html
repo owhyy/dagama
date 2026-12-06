@@ -67,14 +67,19 @@
                      th:id="|day-${day.id}|"
                      th:attr="open=${openDay != null and openDay == day.id} ? 'open' : null">
                 <summary>
-                    <span>
+                    <span th:with="summary=${daySummaries.get(day.id)}">
                         <span th:text="|Day ${day.dayNumber}|">Day 1</span>
                         <span th:if="${day.title}" th:text="|· ${day.title}|">· Title</span>
                         <small th:if="${day.date != null}">
                             · <time th:datetime="${day.date}" th:text="${day.date}">Date</time>
                         </small>
-                        <small th:if="${!#lists.isEmpty(day.stops)}"
-                               th:text="|· ${#lists.size(day.stops)} ${#lists.size(day.stops) == 1 ? 'stop' : 'stops'}|">· 2 stops</small>
+                        <small th:if="${summary.stopCount > 0}">
+                            <span th:text="|· ${summary.stopCount} ${summary.stopCount == 1 ? 'stop' : 'stops'}|">· 2 stops</span>
+                            <span th:if="${summary.durationMinutes > 0}"
+                                  th:text="|· ${summary.durationMinutes} min|">· 90 min</span>
+                            <span th:if="${summary.expenses.signum() > 0}"
+                                  th:text="|· ${#numbers.formatDecimal(summary.expenses, 1, 2)} ${trip.currency}|">· 0.00 RON</span>
+                        </small>
                     </span>
                 </summary>
 
