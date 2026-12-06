@@ -68,12 +68,13 @@
 <body>
 <header th:fragment="header(title)" class="container">
     <nav aria-label="Breadcrumb" class="hstack">
-        <a th:href="@{/trips}"><strong>DaGama</strong></a>
+        <a th:href="@{/trips}">DaGama</a>
+        <span aria-hidden="true">/</span>
+        <strong th:if="${title == null}" aria-current="page">Trips</strong>
         <th:block th:if="${title != null}">
-            <span aria-hidden="true">/</span>
             <a th:href="@{/trips}">Trips</a>
             <span aria-hidden="true">/</span>
-            <span th:text="${title}" aria-current="page">Trip</span>
+            <strong th:text="${title}" aria-current="page">Trip</strong>
         </th:block>
     </nav>
 </header>
