@@ -2,9 +2,11 @@ package uvt.sp.dagama.trip;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 /** Body of a create-trip request. */
 public record TripRequest(
@@ -13,8 +15,15 @@ public record TripRequest(
         LocalDate startDate,
         LocalDate endDate,
         @Size(max = 2000) String description,
-        @Size(min = 3, max = 3) String currency
+        @Pattern(regexp = "RON|EUR|USD", message = "Currency must be RON, EUR, or USD")
+        String currency
 ) {
+    public TripRequest {
+        currency = currency == null || currency.isBlank()
+                ? null
+                : currency.trim().toUpperCase(Locale.ROOT);
+    }
+
     @AssertTrue(message = "endDate must not be before startDate")
     public boolean isDateRangeValid() {
         return startDate == null || endDate == null || !endDate.isBefore(startDate);
