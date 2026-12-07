@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import uvt.sp.dagama.common.NotFoundException;
 import uvt.sp.dagama.day.DayRequest;
+import uvt.sp.dagama.day.DaySummary;
 import uvt.sp.dagama.day.DayView;
 import uvt.sp.dagama.expense.ExpenseCategory;
 import uvt.sp.dagama.expense.ExpenseRequest;
@@ -159,6 +160,8 @@ public class PageController {
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("stopTotals", allStops.stream()
                 .collect(Collectors.toMap(StopView::id, PageController::sumExpenses)));
+        model.addAttribute("daySummaries", trip.days().stream()
+                .collect(Collectors.toMap(DayView::id, DaySummary::from)));
         model.addAttribute("photosByStop", allStops.stream()
                 .collect(Collectors.toMap(StopView::id,
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
