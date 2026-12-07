@@ -56,15 +56,26 @@
             border-radius: var(--radius-medium);
         }
 
+        th[scope="row"] {
+            width: 10rem;
+        }
+
         details:not([open]) > summary::after {
             transform: none;
         }
     </style>
 </head>
 <body>
-<header th:fragment="header" class="container">
-    <nav>
-        <a th:href="@{/trips}"><strong>DaGama</strong></a>
+<header th:fragment="header(title)" class="container">
+    <nav aria-label="Breadcrumb" class="hstack">
+        <a th:href="@{/trips}">DaGama</a>
+        <span aria-hidden="true">/</span>
+        <strong th:if="${title == null}" aria-current="page">Trips</strong>
+        <th:block th:if="${title != null}">
+            <a th:href="@{/trips}">Trips</a>
+            <span aria-hidden="true">/</span>
+            <strong th:text="${title}" aria-current="page">Trip</strong>
+        </th:block>
     </nav>
 </header>
 </body>

@@ -2,14 +2,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('New trip')}"></head>
 <body hx-boost:inherited="true">
-<header th:replace="~{fragments :: header}"></header>
+<header th:replace="~{fragments :: header('New trip')}"></header>
 <main class="container">
-    <nav aria-label="Breadcrumb" class="mb-4">
-        <a th:href="@{/trips}">Trips</a> /
-        <span>New trip</span>
-    </nav>
-
-    <h1 class="mb-6">New trip</h1>
+    <h1 class="mt-8 mb-6">New trip</h1>
 
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
@@ -30,7 +25,11 @@
                         <input type="date" name="endDate">
                     </label>
                     <label class="col-4" data-field>Currency
-                        <input type="text" name="currency" value="RON" maxlength="3">
+                        <select name="currency">
+                            <option value="RON" selected>RON</option>
+                            <option value="EUR">EUR</option>
+                            <option value="USD">USD</option>
+                        </select>
                     </label>
                 </div>
                 <label data-field>Description

@@ -141,7 +141,9 @@ class WebUiIntegrationTest {
                 .andExpect(content().string(containsString("42.50")))
                 .andExpect(content().string(containsString("1 stop")))
                 .andExpect(content().string(containsString("42.50 EUR")))
-                .andExpect(content().string(containsString("peak.jpg")));
+                .andExpect(content().string(containsString("peak.jpg")))
+                .andExpect(content().string(containsString(
+                        "action=\"/stops/" + stopId + "/expenses#stop-" + stopId + "\"")));
 
         Photo photo = photos.findAll().getFirst();
         mockMvc.perform(get("/photos/" + photo.getId()))
