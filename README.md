@@ -18,6 +18,22 @@ Open <http://localhost:8080>.
 H2 console: <http://localhost:8080/h2-console> — JDBC URL
 `jdbc:h2:file:./data/dagama`, user `sa`, empty password.
 
+## Autoreload
+
+Spring Boot DevTools restarts the app when compiled classes change, and
+`spring-boot:run` serves `src/main/resources` directly, so template and static
+changes show up on refresh without a restart.
+
+Keep `./mvnw spring-boot:run` running and recompile in another terminal after
+Java changes:
+
+```bash
+./mvnw compile
+```
+
+DevTools also enables LiveReload; use a browser extension to refresh
+automatically.
+
 ## Test
 
 ```bash
