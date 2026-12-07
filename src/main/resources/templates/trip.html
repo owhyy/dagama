@@ -114,11 +114,26 @@
                                                 <td th:text="${expense.category}">Category</td>
                                                 <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
                                                 <td>
-                                                    <form method="post"
-                                                          th:action="@{/expenses/{id}/delete(id=${expense.id})}"
-                                                          hx-confirm="Delete this expense?">
-                                                        <button type="submit" class="small outline" data-variant="danger">Delete</button>
-                                                    </form>
+                                                    <button type="button"
+                                                            class="small outline"
+                                                            data-variant="danger"
+                                                            th:attr="commandfor=|confirm-delete-expense-${expense.id}|"
+                                                            command="show-modal">Delete</button>
+                                                    <dialog th:id="|confirm-delete-expense-${expense.id}|" closedby="any">
+                                                        <form method="post"
+                                                              th:action="@{/expenses/{id}/delete(id=${expense.id})}">
+                                                            <header>
+                                                                <h3>Delete expense</h3>
+                                                                <p>This action cannot be undone.</p>
+                                                            </header>
+                                                            <footer>
+                                                                <button type="button" class="outline"
+                                                                        th:attr="commandfor=|confirm-delete-expense-${expense.id}|"
+                                                                        command="close">Cancel</button>
+                                                                <button type="submit" data-variant="danger">Delete</button>
+                                                            </footer>
+                                                        </form>
+                                                    </dialog>
                                                 </td>
                                             </tr>
                                             </tbody>
@@ -165,11 +180,26 @@
                                                      loading="lazy">
                                                 <figcaption class="hstack justify-between mt-4">
                                                     <small th:text="${photo.filename}">photo.jpg</small>
-                                                    <form method="post"
-                                                          th:action="@{/photos/{id}/delete(id=${photo.id})}"
-                                                          hx-confirm="Delete this photo?">
-                                                        <button type="submit" class="small outline" data-variant="danger">Delete</button>
-                                                    </form>
+                                                    <button type="button"
+                                                            class="small outline"
+                                                            data-variant="danger"
+                                                            th:attr="commandfor=|confirm-delete-photo-${photo.id}|"
+                                                            command="show-modal">Delete</button>
+                                                    <dialog th:id="|confirm-delete-photo-${photo.id}|" closedby="any">
+                                                        <form method="post"
+                                                              th:action="@{/photos/{id}/delete(id=${photo.id})}">
+                                                            <header>
+                                                                <h3>Delete photo</h3>
+                                                                <p>This action cannot be undone.</p>
+                                                            </header>
+                                                            <footer>
+                                                                <button type="button" class="outline"
+                                                                        th:attr="commandfor=|confirm-delete-photo-${photo.id}|"
+                                                                        command="close">Cancel</button>
+                                                                <button type="submit" data-variant="danger">Delete</button>
+                                                            </footer>
+                                                        </form>
+                                                    </dialog>
                                                 </figcaption>
                                             </figure>
                                         </div>
@@ -191,11 +221,26 @@
                                         </div>
                                     </details>
 
-                                    <form method="post"
-                                          th:action="@{/stops/{id}/delete(id=${stop.id})}"
-                                          hx-confirm="Delete this stop, its expenses and photos?">
-                                        <button type="submit" class="outline" data-variant="danger">Delete stop</button>
-                                    </form>
+                                    <button type="button"
+                                            class="outline"
+                                            data-variant="danger"
+                                            th:attr="commandfor=|confirm-delete-stop-${stop.id}|"
+                                            command="show-modal">Delete stop</button>
+                                    <dialog th:id="|confirm-delete-stop-${stop.id}|" closedby="any">
+                                        <form method="post"
+                                              th:action="@{/stops/{id}/delete(id=${stop.id})}">
+                                            <header>
+                                                <h3>Delete stop</h3>
+                                                <p>This also deletes its expenses and photos. This action cannot be undone.</p>
+                                            </header>
+                                            <footer>
+                                                <button type="button" class="outline"
+                                                        th:attr="commandfor=|confirm-delete-stop-${stop.id}|"
+                                                        command="close">Cancel</button>
+                                                <button type="submit" data-variant="danger">Delete</button>
+                                            </footer>
+                                        </form>
+                                    </dialog>
                                 </div>
                             </details>
                         </li>
@@ -219,11 +264,26 @@
                         </div>
                     </details>
 
-                    <form method="post"
-                          th:action="@{/days/{id}/delete(id=${day.id})}"
-                          hx-confirm="Delete this day and all of its stops?">
-                        <button type="submit" class="outline" data-variant="danger">Delete day</button>
-                    </form>
+                    <button type="button"
+                            class="outline"
+                            data-variant="danger"
+                            th:attr="commandfor=|confirm-delete-day-${day.id}|"
+                            command="show-modal">Delete day</button>
+                    <dialog th:id="|confirm-delete-day-${day.id}|" closedby="any">
+                        <form method="post"
+                              th:action="@{/days/{id}/delete(id=${day.id})}">
+                            <header>
+                                <h3>Delete day</h3>
+                                <p>This also deletes all of its stops, expenses and photos. This action cannot be undone.</p>
+                            </header>
+                            <footer>
+                                <button type="button" class="outline"
+                                        th:attr="commandfor=|confirm-delete-day-${day.id}|"
+                                        command="close">Cancel</button>
+                                <button type="submit" data-variant="danger">Delete</button>
+                            </footer>
+                        </form>
+                    </dialog>
                 </div>
             </details>
 
@@ -246,12 +306,26 @@
         </div>
     </section>
 
-    <form method="post"
-          th:action="@{/trips/{id}/delete(id=${trip.id})}"
-          hx-confirm="Delete this trip, its days, stops, expenses and photos?"
-          class="mt-8 mb-4">
-        <button type="submit" class="outline" data-variant="danger">Delete trip</button>
-    </form>
+    <button type="button"
+            class="outline mt-8 mb-4"
+            data-variant="danger"
+            commandfor="confirm-delete-trip"
+            command="show-modal">Delete trip</button>
+    <dialog id="confirm-delete-trip" closedby="any">
+        <form method="post"
+              th:action="@{/trips/{id}/delete(id=${trip.id})}">
+            <header>
+                <h3>Delete trip</h3>
+                <p>This also deletes its days, stops, expenses and photos. This action cannot be undone.</p>
+            </header>
+            <footer>
+                <button type="button" class="outline"
+                        commandfor="confirm-delete-trip"
+                        command="close">Cancel</button>
+                <button type="submit" data-variant="danger">Delete</button>
+            </footer>
+        </form>
+    </dialog>
 </main>
 </body>
 </html>
