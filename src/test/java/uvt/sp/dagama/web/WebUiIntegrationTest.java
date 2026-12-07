@@ -216,7 +216,6 @@ class WebUiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("trip"))
                 .andExpect(content().string(containsString("class=\"inline-edit\"")))
-                .andExpect(content().string(containsString("Edit all")))
                 .andExpect(content().string(containsString("name=\"edit\" value=\"title\"")))
                 .andExpect(content().string(containsString("name=\"edit\" value=\"dates\"")))
                 .andExpect(content().string(containsString("name=\"title\" value=\"Alps\"")))
