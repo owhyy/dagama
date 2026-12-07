@@ -51,6 +51,13 @@ public class TripService {
         return TripView.from(trips.save(trip));
     }
 
+    public TripView updateTrip(long id, TripRequest request) {
+        Trip trip = requireTrip(id);
+        trip.update(request.title(), request.destination(), request.startDate(),
+                request.endDate(), request.description(), request.currency());
+        return TripView.from(trips.save(trip));
+    }
+
     public void deleteTrip(long id) {
         trips.delete(requireTrip(id));
     }

@@ -7,52 +7,65 @@
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
     <div class="hstack mt-8 mb-4">
-        <h1 th:text="${trip.title}">Trip</h1>
+        <th:block th:with="field='title'">
+            <th:block th:replace="~{fragments :: tripField}"></th:block>
+        </th:block>
     </div>
 
     <section class="mb-8">
-        <h2>Trip details</h2>
         <div class="table">
             <table>
                 <tbody>
-                <tr th:if="${trip.destination}">
+                <tr>
                     <th scope="row">Destination</th>
-                    <td th:text="${trip.destination}">Chamonix</td>
-                </tr>
-                <tr th:if="${trip.startDate != null or trip.endDate != null}">
-                    <th scope="row">Dates</th>
                     <td>
-                        <time th:if="${trip.startDate != null}"
-                              th:datetime="${trip.startDate}"
-                              th:text="${trip.startDate}">Start</time>
-                        <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
-                        <time th:if="${trip.endDate != null}"
-                              th:datetime="${trip.endDate}"
-                              th:text="${trip.endDate}">End</time>
+                        <th:block th:with="field='destination'">
+                            <th:block th:replace="~{fragments :: tripField}"></th:block>
+                        </th:block>
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row">Days</th>
+                    <th scope="row">Dates</th>
+                    <td>
+                        <th:block th:with="field='dates'">
+                            <th:block th:replace="~{fragments :: tripField}"></th:block>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Currency</th>
+                    <td>
+                        <th:block th:with="field='currency'">
+                            <th:block th:replace="~{fragments :: tripField}"></th:block>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Description</th>
+                    <td>
+                        <th:block th:with="field='description'">
+                            <th:block th:replace="~{fragments :: tripField}"></th:block>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Total Days</th>
                     <td th:text="${#lists.size(trip.days)}">0</td>
                 </tr>
                 <tr>
-                    <th scope="row">Stops</th>
+                    <th scope="row">Total Stops</th>
                     <td th:text="${stopCount}">0</td>
                 </tr>
                 <tr>
-                    <th scope="row">Time</th>
+                    <th scope="row">Total Time</th>
                     <td><span th:text="${durationMinutes}">0</span> min</td>
                 </tr>
                 <tr>
-                    <th scope="row">Expenses</th>
+                    <th scope="row">Total Expenses</th>
                     <td>
                         <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
                         <span th:text="${trip.currency}">RON</span>
                     </td>
-                </tr>
-                <tr th:if="${trip.description}">
-                    <th scope="row">Description</th>
-                    <td th:text="${trip.description}">Description</td>
                 </tr>
                 </tbody>
             </table>

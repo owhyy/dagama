@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -36,11 +37,17 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Server-rendered pages for the itinerary UI. */
 @Controller
 public class PageController {
+
+    private static final Set<String> INLINE_EDIT_FIELDS =
+            Set.of("title", "destination", "dates", "description", "currency");
+
+    private static final Set<String> CURRENCIES = Set.of("RON", "EUR", "USD");
 
     private final TripService service;
     private final StopRepository stops;
@@ -72,23 +79,12 @@ public class PageController {
             @RequestParam(required = false) String description,
             @RequestParam(required = false) String currency,
             RedirectAttributes redirect) {
-        if (title.isBlank()) {
-            return flashError(redirect, "/trips/new", "A trip needs a title.");
+        String error = tripFormError(title, startDate, endDate, currency);
+        if (error != null) {
+            return flashError(redirect, "/trips/new", error);
         }
-        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
-            return flashError(redirect, "/trips/new", "The end date cannot be before the start date.");
-        }
-        String code = blankToNull(currency);
-        if (code != null && code.length() != 3) {
-            return flashError(redirect, "/trips/new", "Use a three-letter currency code, such as RON or EUR.");
-        }
-        TripView trip = service.createTrip(new TripRequest(
-                title.trim(),
-                blankToNull(destination),
-                startDate,
-                endDate,
-                blankToNull(description),
-                code == null ? null : code.toUpperCase(Locale.ROOT)));
+        TripView trip = service.createTrip(tripRequest(title, destination, startDate, endDate,
+                description, currency));
         return "redirect:/trips/" + trip.id();
     }
 
@@ -97,16 +93,65 @@ public class PageController {
         return "new-trip";
     }
 
+    @GetMapping("/trips/{id}/edit")
+    public String editTrip(@PathVariable long id, Model model) {
+        model.addAttribute("trip", service.getTrip(id));
+        return "edit-trip";
+    }
+
+    @PostMapping("/trips/{id}/edit")
+    public String updateTrip(
+            @PathVariable long id,
+            @RequestParam(defaultValue = "") String title,
+            @RequestParam(required = false) String destination,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) String currency,
+            @RequestParam(required = false) String edit,
+            @RequestHeader(value = "HX-Request", required = false) String htmx,
+            RedirectAttributes redirect,
+            Model model) {
+        String inline = inlineEdit(edit);
+        String error = tripFormError(title, startDate, endDate, currency);
+        if (error != null) {
+            if (htmx != null && inline != null) {
+                addInlineModel(model, service.getTrip(id), inline,
+                        title, destination, startDate, endDate, description, currency);
+                model.addAttribute("openEdit", inline);
+                model.addAttribute("inlineError", error);
+                return "fragments :: tripField";
+            }
+            return flashError(redirect,
+                    inline == null ? "/trips/" + id + "/edit" : "/trips/" + id + "?edit=" + inline,
+                    error);
+        }
+        TripView updated = service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
+        if (htmx != null && inline != null) {
+            addInlineModel(model, updated, inline, updated.title(), updated.destination(),
+                    updated.startDate(), updated.endDate(), updated.description(), updated.currency());
+            return "fragments :: tripField";
+        }
+        return "redirect:/trips/" + id;
+    }
+
     @GetMapping("/trips/{id}")
     public String trip(@PathVariable long id,
                        @RequestParam(required = false) Long open,
                        @RequestParam(required = false) Long openDay,
+                       @RequestParam(required = false) String edit,
                        Model model) {
         TripView trip = service.getTrip(id);
         List<StopView> allStops = trip.days().stream()
                 .flatMap(day -> day.stops().stream())
                 .toList();
         model.addAttribute("trip", trip);
+        model.addAttribute("title", trip.title());
+        model.addAttribute("destination", trip.destination());
+        model.addAttribute("startDate", trip.startDate());
+        model.addAttribute("endDate", trip.endDate());
+        model.addAttribute("description", trip.description());
+        model.addAttribute("currency", trip.currency());
         model.addAttribute("stopCount", allStops.size());
         model.addAttribute("durationMinutes", allStops.stream().mapToInt(StopView::durationMinutes).sum());
         model.addAttribute("totalExpenses", allStops.stream()
@@ -122,6 +167,7 @@ public class PageController {
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
+        model.addAttribute("openEdit", inlineEdit(edit));
         model.addAttribute("openDay", allStops.stream()
                 .filter(stop -> stop.id().equals(open))
                 .map(StopView::dayId)
@@ -271,6 +317,49 @@ public class PageController {
 
     private static String stopPath(long tripId, long stopId) {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+    }
+
+    private static String inlineEdit(String edit) {
+        return edit != null && INLINE_EDIT_FIELDS.contains(edit) ? edit : null;
+    }
+
+    private static void addInlineModel(Model model, TripView trip, String field,
+                                       String title, String destination, LocalDate startDate,
+                                       LocalDate endDate, String description, String currency) {
+        model.addAttribute("trip", trip);
+        model.addAttribute("field", field);
+        model.addAttribute("title", title);
+        model.addAttribute("destination", destination);
+        model.addAttribute("startDate", startDate);
+        model.addAttribute("endDate", endDate);
+        model.addAttribute("description", description);
+        model.addAttribute("currency", currency);
+    }
+
+    private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {
+        if (title.isBlank()) {
+            return "A trip needs a title.";
+        }
+        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+            return "The end date cannot be before the start date.";
+        }
+        String code = blankToNull(currency);
+        if (code != null && !CURRENCIES.contains(code.toUpperCase(Locale.ROOT))) {
+            return "Currency must be RON, EUR, or USD.";
+        }
+        return null;
+    }
+
+    private static TripRequest tripRequest(String title, String destination, LocalDate startDate,
+                                           LocalDate endDate, String description, String currency) {
+        String code = blankToNull(currency);
+        return new TripRequest(
+                title.trim(),
+                blankToNull(destination),
+                startDate,
+                endDate,
+                blankToNull(description),
+                code == null ? null : code.toUpperCase(Locale.ROOT));
     }
 
     private static String flashError(RedirectAttributes redirect, String path, String message) {

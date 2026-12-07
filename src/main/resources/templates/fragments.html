@@ -6,6 +6,15 @@
     <title th:text="${title} + ' · DaGama'">DaGama</title>
     <link rel="stylesheet" th:href="@{/oat.css}">
     <script th:src="@{/htmx.min.js}" defer></script>
+    <script>
+        document.addEventListener('click', (event) => {
+            document.querySelectorAll('details.inline-edit[open]').forEach((details) => {
+                if (!details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
+        });
+    </script>
     <style>
         .container {
             padding-inline: 2rem;
@@ -63,6 +72,50 @@
         details:not([open]) > summary::after {
             transform: none;
         }
+
+        .inline-edit {
+            border: 0;
+            border-radius: 0;
+            overflow: visible;
+        }
+
+        .inline-edit + .inline-edit {
+            margin-top: 0;
+        }
+
+        .inline-edit > summary {
+            display: inline-flex;
+            justify-content: flex-start;
+            padding: 0;
+            font-weight: inherit;
+            background: none;
+        }
+
+        .inline-edit > summary::after {
+            content: none;
+        }
+
+        .inline-edit[open] > summary {
+            display: none;
+        }
+
+        .inline-edit > summary:hover {
+            background-color: transparent;
+        }
+
+        .inline-edit > summary:hover > * {
+            text-decoration: underline dotted;
+            text-underline-offset: 0.2em;
+        }
+
+        .inline-edit > summary h1 {
+            margin: 0;
+        }
+
+        .inline-edit > form {
+            max-width: 42rem;
+            margin: var(--space-2) 0 var(--space-4);
+        }
     </style>
 </head>
 <body>
@@ -78,5 +131,79 @@
         </th:block>
     </nav>
 </header>
+<th:block th:fragment="tripHiddenFields(except)">
+    <input type="hidden" name="title" th:if="${except != 'title'}" th:value="${trip.title}">
+    <input type="hidden" name="destination" th:if="${except != 'destination'}" th:value="${trip.destination}">
+    <input type="hidden" name="startDate" th:if="${except != 'dates'}" th:value="${trip.startDate}">
+    <input type="hidden" name="endDate" th:if="${except != 'dates'}" th:value="${trip.endDate}">
+    <textarea name="description" hidden th:if="${except != 'description'}" th:text="${trip.description}"></textarea>
+    <input type="hidden" name="currency" th:if="${except != 'currency'}" th:value="${trip.currency}">
+    <input type="hidden" name="edit" th:value="${except}">
+</th:block>
+<details th:fragment="tripField" class="inline-edit"
+         th:attr="open=${openEdit == field} ? 'open' : null">
+    <th:block th:switch="${field}">
+        <summary th:case="'title'"><h1 th:text="${title}">Trip</h1></summary>
+        <summary th:case="'destination'">
+            <span th:if="${destination}" th:text="${destination}">Chamonix</span>
+            <span th:unless="${destination}" class="text-light">Add a destination</span>
+        </summary>
+        <summary th:case="'dates'">
+            <span th:if="${startDate != null or endDate != null}">
+                <time th:if="${startDate != null}"
+                      th:datetime="${startDate}"
+                      th:text="${startDate}">Start</time>
+                <span th:if="${startDate != null and endDate != null}">–</span>
+                <time th:if="${endDate != null}"
+                      th:datetime="${endDate}"
+                      th:text="${endDate}">End</time>
+            </span>
+            <span th:if="${startDate == null and endDate == null}" class="text-light">Add dates</span>
+        </summary>
+        <summary th:case="'currency'" th:text="${currency}">RON</summary>
+        <summary th:case="'description'">
+            <span th:if="${description}" th:text="${description}">Description</span>
+            <span th:unless="${description}" class="text-light">Add a description</span>
+        </summary>
+    </th:block>
+    <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}"
+          th:attr="hx-post=@{/trips/{id}/edit(id=${trip.id})}"
+          hx-target="closest details" hx-swap="outerHTML">
+        <p th:if="${inlineError}" role="alert" data-variant="danger" th:text="${inlineError}"></p>
+        <th:block th:replace="~{fragments :: tripHiddenFields(${field})}"></th:block>
+        <th:block th:switch="${field}">
+            <label th:case="'title'" data-field>Title
+                <input type="text" name="title" required maxlength="255" th:value="${title}">
+            </label>
+            <label th:case="'destination'" data-field>Destination
+                <input type="text" name="destination" maxlength="255" th:value="${destination}">
+            </label>
+            <div th:case="'dates'" class="row">
+                <label class="col-6" data-field>Start date
+                    <input type="date" name="startDate" th:value="${startDate}">
+                </label>
+                <label class="col-6" data-field>End date
+                    <input type="date" name="endDate" th:value="${endDate}">
+                </label>
+            </div>
+            <label th:case="'currency'" data-field>Currency
+                <select name="currency">
+                    <option value="RON" th:selected="${currency == 'RON'}">RON</option>
+                    <option value="EUR" th:selected="${currency == 'EUR'}">EUR</option>
+                    <option value="USD" th:selected="${currency == 'USD'}">USD</option>
+                </select>
+            </label>
+            <label th:case="'description'" data-field>Description
+                <textarea name="description" rows="3" maxlength="2000" th:text="${description}"></textarea>
+            </label>
+        </th:block>
+        <div class="hstack">
+            <button type="submit">Save</button>
+            <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}"
+               hx-boost="false"
+               hx-on:click="event.preventDefault(); this.closest('details').open = false">Cancel</a>
+        </div>
+    </form>
+</details>
 </body>
 </html>

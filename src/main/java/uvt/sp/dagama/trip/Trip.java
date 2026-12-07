@@ -55,6 +55,16 @@ public class Trip implements ItineraryComponent {
         this.currency = currency == null || currency.isBlank() ? "RON" : currency;
     }
 
+    public void update(String title, String destination, LocalDate startDate, LocalDate endDate,
+                       String description, String currency) {
+        this.title = title;
+        this.destination = destination;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.description = description;
+        this.currency = currency == null || currency.isBlank() ? "RON" : currency;
+    }
+
     @Override
     public int stopCount() {
         return days.stream().mapToInt(Day::stopCount).sum();

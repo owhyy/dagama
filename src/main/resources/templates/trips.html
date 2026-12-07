@@ -35,7 +35,9 @@
                         <span th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
                         <span th:if="${trip.destination}"> · </span>
                         <span th:text="${trip.dayCount}">0</span> days
-                        · <span th:text="${trip.currency}">RON</span>
+                        <th:block th:if="${trip.hasExpenses()}">
+                            · <span th:text="${trip.currency}">RON</span>
+                        </th:block>
                     </small>
                 </p>
             </article>
