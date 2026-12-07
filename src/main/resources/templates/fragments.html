@@ -6,6 +6,15 @@
     <title th:text="${title} + ' · DaGama'">DaGama</title>
     <link rel="stylesheet" th:href="@{/oat.css}">
     <script th:src="@{/htmx.min.js}" defer></script>
+    <script>
+        document.addEventListener('click', (event) => {
+            document.querySelectorAll('details.inline-edit[open]').forEach((details) => {
+                if (!details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
+        });
+    </script>
     <style>
         .container {
             padding-inline: 2rem;
