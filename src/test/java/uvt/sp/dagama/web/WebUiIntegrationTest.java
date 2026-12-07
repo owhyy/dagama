@@ -89,6 +89,28 @@ class WebUiIntegrationTest {
     }
 
     @Test
+    void hidesTheTripCurrencyUntilThereAreExpenses() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(get("/trips"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chamonix")))
+                .andExpect(content().string(not(containsString("EUR"))));
+
+        DayView day = service.addDay(trip.id(), new DayRequest(null, LocalDate.of(2026, 6, 2), "Arrival"));
+        StopView stop = service.addStop(day.id(), new StopRequest("Cable car", null, 30, null));
+        service.addExpense(stop.id(), new ExpenseRequest(
+                "Tickets", new BigDecimal("42.50"), ExpenseCategory.ACTIVITY));
+
+        mockMvc.perform(get("/trips"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("EUR")));
+    }
+
+    @Test
     void buildsAnItineraryAndUploadsAPhoto() throws Exception {
         String tripRedirect = mockMvc.perform(post("/trips")
                         .param("title", "Alps")

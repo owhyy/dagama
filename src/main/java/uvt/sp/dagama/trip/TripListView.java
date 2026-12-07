@@ -9,7 +9,8 @@ public record TripListView(
         LocalDate startDate,
         LocalDate endDate,
         String currency,
-        int dayCount
+        int dayCount,
+        boolean hasExpenses
 ) {
     public static TripListView from(Trip trip) {
         return new TripListView(
@@ -19,6 +20,9 @@ public record TripListView(
                 trip.getStartDate(),
                 trip.getEndDate(),
                 trip.getCurrency(),
-                trip.getDays().size());
+                trip.getDays().size(),
+                trip.getDays().stream()
+                        .flatMap(day -> day.getStops().stream())
+                        .anyMatch(stop -> !stop.getExpenses().isEmpty()));
     }
 }

@@ -41,30 +41,30 @@
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row">Days</th>
-                    <td th:text="${#lists.size(trip.days)}">0</td>
-                </tr>
-                <tr>
-                    <th scope="row">Stops</th>
-                    <td th:text="${stopCount}">0</td>
-                </tr>
-                <tr>
-                    <th scope="row">Time</th>
-                    <td><span th:text="${durationMinutes}">0</span> min</td>
-                </tr>
-                <tr>
-                    <th scope="row">Expenses</th>
-                    <td>
-                        <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
-                        <span th:text="${trip.currency}">RON</span>
-                    </td>
-                </tr>
-                <tr>
                     <th scope="row">Description</th>
                     <td>
                         <th:block th:with="field='description'">
                             <th:block th:replace="~{fragments :: tripField}"></th:block>
                         </th:block>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Total Days</th>
+                    <td th:text="${#lists.size(trip.days)}">0</td>
+                </tr>
+                <tr>
+                    <th scope="row">Total Stops</th>
+                    <td th:text="${stopCount}">0</td>
+                </tr>
+                <tr>
+                    <th scope="row">Total Time</th>
+                    <td><span th:text="${durationMinutes}">0</span> min</td>
+                </tr>
+                <tr>
+                    <th scope="row">Total Expenses</th>
+                    <td>
+                        <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
+                        <span th:text="${trip.currency}">RON</span>
                     </td>
                 </tr>
                 </tbody>
