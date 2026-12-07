@@ -140,7 +140,9 @@ class WebUiIntegrationTest {
                 .andExpect(content().string(containsString("Cable car")))
                 .andExpect(content().string(containsString("Tickets")))
                 .andExpect(content().string(containsString("42.50")))
-                .andExpect(content().string(containsString("peak.jpg")));
+                .andExpect(content().string(containsString("peak.jpg")))
+                .andExpect(content().string(containsString(
+                        "action=\"/stops/" + stopId + "/expenses#stop-" + stopId + "\"")));
 
         Photo photo = photos.findAll().getFirst();
         mockMvc.perform(get("/photos/" + photo.getId()))
@@ -181,7 +183,7 @@ class WebUiIntegrationTest {
                         .param("startDate", "2027-07-01")
                         .param("endDate", "2027-07-05")
                         .param("description", "A longer hike")
-                        .param("currency", "CHF"))
+                        .param("currency", "USD"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/trips/" + trip.id()));
 
@@ -191,7 +193,7 @@ class WebUiIntegrationTest {
         assertThat(updated.startDate()).isEqualTo(LocalDate.of(2027, 7, 1));
         assertThat(updated.endDate()).isEqualTo(LocalDate.of(2027, 7, 5));
         assertThat(updated.description()).isEqualTo("A longer hike");
-        assertThat(updated.currency()).isEqualTo("CHF");
+        assertThat(updated.currency()).isEqualTo("USD");
 
         mockMvc.perform(post("/trips/" + trip.id() + "/edit")
                         .param("title", "Bad dates")

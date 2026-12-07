@@ -45,6 +45,8 @@ public class PageController {
     private static final Set<String> INLINE_EDIT_FIELDS =
             Set.of("title", "destination", "dates", "description", "currency");
 
+    private static final Set<String> CURRENCIES = Set.of("RON", "EUR", "USD");
+
     private final TripService service;
     private final StopRepository stops;
     private final PhotoRepository photos;
@@ -305,8 +307,8 @@ public class PageController {
             return "The end date cannot be before the start date.";
         }
         String code = blankToNull(currency);
-        if (code != null && code.length() != 3) {
-            return "Use a three-letter currency code, such as RON or EUR.";
+        if (code != null && !CURRENCIES.contains(code.toUpperCase(Locale.ROOT))) {
+            return "Currency must be RON, EUR, or USD.";
         }
         return null;
     }

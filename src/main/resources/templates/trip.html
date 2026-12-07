@@ -2,16 +2,11 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${trip.title})}"></head>
 <body hx-boost:inherited="true">
-<header th:replace="~{fragments :: header}"></header>
+<header th:replace="~{fragments :: header(${trip.title})}"></header>
 <main class="container">
-    <nav aria-label="Breadcrumb" class="mb-4">
-        <a th:href="@{/trips}">Trips</a> /
-        <span th:text="${trip.title}">Trip</span>
-    </nav>
-
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
-    <div class="hstack mb-4">
+    <div class="hstack mt-8 mb-4">
         <details class="inline-edit" th:attr="open=${openEdit == 'title'} ? 'open' : null">
             <summary><h1 th:text="${trip.title}">Trip</h1></summary>
             <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
@@ -28,117 +23,136 @@
         <a class="button outline" th:href="@{/trips/{id}/edit(id=${trip.id})}">Edit all</a>
     </div>
 
-    <details class="inline-edit mb-2" th:attr="open=${openEdit == 'destination'} ? 'open' : null">
-        <summary>
-            <span>
-                <strong>Destination:</strong>
-                <span th:if="${trip.destination}" th:text="${trip.destination}">Destination</span>
-                <span th:unless="${trip.destination}" class="text-light">Add a destination</span>
-            </span>
-        </summary>
-        <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
-            <th:block th:replace="~{fragments :: tripHiddenFields('destination')}"></th:block>
-            <label data-field>Destination
-                <input type="text" name="destination" maxlength="255" th:value="${trip.destination}">
-            </label>
-            <div class="hstack">
-                <button type="submit">Save</button>
-                <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
-            </div>
-        </form>
-    </details>
-
-    <details class="inline-edit mb-2" th:attr="open=${openEdit == 'dates'} ? 'open' : null">
-        <summary>
-            <small th:if="${trip.startDate != null or trip.endDate != null}">
-                <time th:if="${trip.startDate != null}"
-                      th:datetime="${trip.startDate}"
-                      th:text="${trip.startDate}">Start</time>
-                <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
-                <time th:if="${trip.endDate != null}"
-                      th:datetime="${trip.endDate}"
-                      th:text="${trip.endDate}">End</time>
-            </small>
-            <small th:if="${trip.startDate == null and trip.endDate == null}" class="text-light">Add dates</small>
-        </summary>
-        <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
-            <th:block th:replace="~{fragments :: tripHiddenFields('dates')}"></th:block>
-            <div class="row">
-                <label class="col-6" data-field>Start date
-                    <input type="date" name="startDate" th:value="${trip.startDate}">
-                </label>
-                <label class="col-6" data-field>End date
-                    <input type="date" name="endDate" th:value="${trip.endDate}">
-                </label>
-            </div>
-            <div class="hstack">
-                <button type="submit">Save</button>
-                <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
-            </div>
-        </form>
-    </details>
-
-    <details class="inline-edit mb-2" th:attr="open=${openEdit == 'currency'} ? 'open' : null">
-        <summary>
-            <span><strong>Currency:</strong> <span th:text="${trip.currency}">RON</span></span>
-        </summary>
-        <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
-            <th:block th:replace="~{fragments :: tripHiddenFields('currency')}"></th:block>
-            <label data-field>Currency
-                <input type="text" name="currency" maxlength="3" th:value="${trip.currency}">
-            </label>
-            <div class="hstack">
-                <button type="submit">Save</button>
-                <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
-            </div>
-        </form>
-    </details>
-
-    <details class="inline-edit mb-4" th:attr="open=${openEdit == 'description'} ? 'open' : null">
-        <summary>
-            <span th:if="${trip.description}" th:text="${trip.description}">Description</span>
-            <span th:unless="${trip.description}" class="text-light">Add a description</span>
-        </summary>
-        <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
-            <th:block th:replace="~{fragments :: tripHiddenFields('description')}"></th:block>
-            <label data-field>Description
-                <textarea name="description" rows="3" maxlength="2000" th:text="${trip.description}"></textarea>
-            </label>
-            <div class="hstack">
-                <button type="submit">Save</button>
-                <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
-            </div>
-        </form>
-    </details>
-
     <section class="mb-8">
-        <h2>Summary</h2>
-        <dl class="row">
-            <div class="col-3 card">
-                <dt><small>Days</small></dt>
-                <dd><strong th:text="${#lists.size(trip.days)}">0</strong></dd>
-            </div>
-            <div class="col-3 card">
-                <dt><small>Stops</small></dt>
-                <dd><strong th:text="${stopCount}">0</strong></dd>
-            </div>
-            <div class="col-3 card">
-                <dt><small>Time</small></dt>
-                <dd><strong><span th:text="${durationMinutes}">0</span> min</strong></dd>
-            </div>
-            <div class="col-3 card">
-                <dt><small>Expenses</small></dt>
-                <dd>
-                    <strong>
+        <h2>Trip details</h2>
+        <div class="table">
+            <table>
+                <tbody>
+                <tr>
+                    <th scope="row">Destination</th>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'destination'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.destination}" th:text="${trip.destination}">Chamonix</span>
+                                <span th:unless="${trip.destination}" class="text-light">Add a destination</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('destination')}"></th:block>
+                                <label data-field>Destination
+                                    <input type="text" name="destination" maxlength="255" th:value="${trip.destination}">
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Dates</th>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'dates'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.startDate != null or trip.endDate != null}">
+                                    <time th:if="${trip.startDate != null}"
+                                          th:datetime="${trip.startDate}"
+                                          th:text="${trip.startDate}">Start</time>
+                                    <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+                                    <time th:if="${trip.endDate != null}"
+                                          th:datetime="${trip.endDate}"
+                                          th:text="${trip.endDate}">End</time>
+                                </span>
+                                <span th:if="${trip.startDate == null and trip.endDate == null}"
+                                      class="text-light">Add dates</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('dates')}"></th:block>
+                                <div class="row">
+                                    <label class="col-6" data-field>Start date
+                                        <input type="date" name="startDate" th:value="${trip.startDate}">
+                                    </label>
+                                    <label class="col-6" data-field>End date
+                                        <input type="date" name="endDate" th:value="${trip.endDate}">
+                                    </label>
+                                </div>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Currency</th>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'currency'} ? 'open' : null">
+                            <summary th:text="${trip.currency}">RON</summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('currency')}"></th:block>
+                                <label data-field>Currency
+                                    <select name="currency">
+                                        <option value="RON" th:selected="${trip.currency == 'RON'}">RON</option>
+                                        <option value="EUR" th:selected="${trip.currency == 'EUR'}">EUR</option>
+                                        <option value="USD" th:selected="${trip.currency == 'USD'}">USD</option>
+                                    </select>
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Days</th>
+                    <td th:text="${#lists.size(trip.days)}">0</td>
+                </tr>
+                <tr>
+                    <th scope="row">Stops</th>
+                    <td th:text="${stopCount}">0</td>
+                </tr>
+                <tr>
+                    <th scope="row">Time</th>
+                    <td><span th:text="${durationMinutes}">0</span> min</td>
+                </tr>
+                <tr>
+                    <th scope="row">Expenses</th>
+                    <td>
                         <span th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}">0.00</span>
                         <span th:text="${trip.currency}">RON</span>
-                    </strong>
-                </dd>
-            </div>
-        </dl>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Description</th>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'description'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.description}" th:text="${trip.description}">Description</span>
+                                <span th:unless="${trip.description}" class="text-light">Add a description</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('description')}"></th:block>
+                                <label data-field>Description
+                                    <textarea name="description" rows="3" maxlength="2000"
+                                              th:text="${trip.description}"></textarea>
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </section>
 
-    <section class="mb-8">
+    <section class="mb-8" id="itinerary">
         <h2>Itinerary</h2>
         <p th:if="${#lists.isEmpty(trip.days)}"><small>No days yet. Add the first one below.</small></p>
 
@@ -174,106 +188,112 @@
                                     </span>
                                 </summary>
 
-                                <div class="p-4">
+                                <div>
                                     <p th:if="${stop.description}" th:text="${stop.description}">Description</p>
 
-                                    <h4>Expenses</h4>
-                                    <div class="table" th:unless="${#lists.isEmpty(stop.expenses)}">
-                                        <table>
-                                            <thead>
-                                            <tr>
-                                                <th>Description</th>
-                                                <th>Category</th>
-                                                <th>Amount</th>
-                                                <th></th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                            <tr th:each="expense : ${stop.expenses}">
-                                                <td th:text="${expense.description}">Description</td>
-                                                <td th:text="${expense.category}">Category</td>
-                                                <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
-                                                <td>
-                                                    <form method="post"
-                                                          th:action="@{/expenses/{id}/delete(id=${expense.id})}"
-                                                          hx-confirm="Delete this expense?">
-                                                        <button type="submit" class="small outline" data-variant="danger">Delete</button>
-                                                    </form>
-                                                </td>
-                                            </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <p th:if="${#lists.isEmpty(stop.expenses)}"><small>No expenses yet.</small></p>
-                                    <p>
-                                        <strong>Total:</strong>
-                                        <span th:text="${#numbers.formatDecimal(stopTotals.get(stop.id), 1, 2)}">0.00</span>
-                                        <span th:text="${trip.currency}">RON</span>
-                                    </p>
-
-                                    <details class="mb-4">
-                                        <summary>Add an expense</summary>
-                                        <div class="p-4">
-                                            <form method="post" th:action="@{/stops/{id}/expenses(id=${stop.id})}">
-                                                <label data-field>Description
-                                                    <input type="text" name="description" required maxlength="255">
-                                                </label>
-                                                <label data-field>Amount
-                                                    <input type="number" name="amount" min="0" step="0.01" value="0" required>
-                                                </label>
-                                                <label data-field>Category
-                                                    <select name="category">
-                                                        <option th:each="category : ${categories}"
-                                                                th:value="${category}"
-                                                                th:text="${category}">OTHER</option>
-                                                    </select>
-                                                </label>
-                                                <button type="submit">Add expense</button>
-                                            </form>
+                                    <section class="card mb-4">
+                                        <h4>Expenses</h4>
+                                        <div class="table" th:unless="${#lists.isEmpty(stop.expenses)}">
+                                            <table>
+                                                <thead>
+                                                <tr>
+                                                    <th>Description</th>
+                                                    <th>Category</th>
+                                                    <th>Amount</th>
+                                                    <th></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr th:each="expense : ${stop.expenses}">
+                                                    <td th:text="${expense.description}">Description</td>
+                                                    <td th:text="${expense.category}">Category</td>
+                                                    <td th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">0.00</td>
+                                                    <td>
+                                                        <form method="post"
+                                                              th:attr="action=@{/expenses/{id}/delete(id=${expense.id})} + '#' + ${'stop-' + stop.id}"
+                                                              hx-confirm="Delete this expense?">
+                                                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
                                         </div>
-                                    </details>
+                                        <p th:if="${#lists.isEmpty(stop.expenses)}"><small>No expenses yet.</small></p>
+                                        <p>
+                                            <strong>Total:</strong>
+                                            <span th:text="${#numbers.formatDecimal(stopTotals.get(stop.id), 1, 2)}">0.00</span>
+                                            <span th:text="${trip.currency}">RON</span>
+                                        </p>
 
-                                    <h4>Photos</h4>
-                                    <p th:if="${#lists.isEmpty(photosByStop.get(stop.id))}">
-                                        <small>No photos yet.</small>
-                                    </p>
-                                    <div class="row mb-4" th:unless="${#lists.isEmpty(photosByStop.get(stop.id))}">
-                                        <div class="col-4" th:each="photo : ${photosByStop.get(stop.id)}">
-                                            <figure class="card">
-                                                <img th:src="@{/photos/{id}(id=${photo.id})}"
-                                                     th:alt="${photo.filename}"
-                                                     loading="lazy">
-                                                <figcaption class="hstack justify-between mt-4">
-                                                    <small th:text="${photo.filename}">photo.jpg</small>
-                                                    <form method="post"
-                                                          th:action="@{/photos/{id}/delete(id=${photo.id})}"
-                                                          hx-confirm="Delete this photo?">
-                                                        <button type="submit" class="small outline" data-variant="danger">Delete</button>
-                                                    </form>
-                                                </figcaption>
-                                            </figure>
-                                        </div>
-                                    </div>
+                                        <details>
+                                            <summary>Add an expense</summary>
+                                            <div class="p-4">
+                                                <form method="post"
+                                                      th:attr="action=@{/stops/{id}/expenses(id=${stop.id})} + '#' + ${'stop-' + stop.id}">
+                                                    <label data-field>Description
+                                                        <input type="text" name="description" required maxlength="255">
+                                                    </label>
+                                                    <label data-field>Amount
+                                                        <input type="number" name="amount" min="0" step="0.01" value="0" required>
+                                                    </label>
+                                                    <label data-field>Category
+                                                        <select name="category">
+                                                            <option th:each="category : ${categories}"
+                                                                    th:value="${category}"
+                                                                    th:text="${category}">OTHER</option>
+                                                        </select>
+                                                    </label>
+                                                    <button type="submit">Add expense</button>
+                                                </form>
+                                            </div>
+                                        </details>
+                                    </section>
 
-                                    <details class="mb-4">
-                                        <summary>Upload a photo</summary>
-                                        <div class="p-4">
-                                            <form method="post"
-                                                  th:action="@{/stops/{id}/photos(id=${stop.id})}"
-                                                  enctype="multipart/form-data">
-                                                <div data-field>
-                                                    <label th:for="|photo-${stop.id}|">Photo</label>
-                                                    <input th:id="|photo-${stop.id}|" type="file" name="file"
-                                                           accept="image/*" required>
-                                                </div>
-                                                <button type="submit">Upload photo</button>
-                                            </form>
+                                    <section class="card mb-4">
+                                        <h4>Photos</h4>
+                                        <p th:if="${#lists.isEmpty(photosByStop.get(stop.id))}">
+                                            <small>No photos yet.</small>
+                                        </p>
+                                        <div class="row mb-4" th:unless="${#lists.isEmpty(photosByStop.get(stop.id))}">
+                                            <div class="col-4" th:each="photo : ${photosByStop.get(stop.id)}">
+                                                <figure class="card">
+                                                    <img th:src="@{/photos/{id}(id=${photo.id})}"
+                                                         th:alt="${photo.filename}"
+                                                         loading="lazy">
+                                                    <figcaption class="hstack justify-between mt-4">
+                                                        <small th:text="${photo.filename}">photo.jpg</small>
+                                                        <form method="post"
+                                                              th:attr="action=@{/photos/{id}/delete(id=${photo.id})} + '#' + ${'stop-' + stop.id}"
+                                                              hx-confirm="Delete this photo?">
+                                                            <button type="submit" class="small outline" data-variant="danger">Delete</button>
+                                                        </form>
+                                                    </figcaption>
+                                                </figure>
+                                            </div>
                                         </div>
-                                    </details>
+
+                                        <details>
+                                            <summary>Upload a photo</summary>
+                                            <div class="p-4">
+                                                <form method="post"
+                                                      th:attr="action=@{/stops/{id}/photos(id=${stop.id})} + '#' + ${'stop-' + stop.id}"
+                                                      enctype="multipart/form-data">
+                                                    <div data-field>
+                                                        <label th:for="|photo-${stop.id}|">Photo</label>
+                                                        <input th:id="|photo-${stop.id}|" type="file" name="file"
+                                                               accept="image/*" required>
+                                                    </div>
+                                                    <button type="submit">Upload photo</button>
+                                                </form>
+                                            </div>
+                                        </details>
+                                    </section>
 
                                     <form method="post"
-                                          th:action="@{/stops/{id}/delete(id=${stop.id})}"
-                                          hx-confirm="Delete this stop, its expenses and photos?">
+                                          th:attr="action=@{/stops/{id}/delete(id=${stop.id})} + '#' + ${'day-' + stop.dayId}"
+                                          hx-confirm="Delete this stop, its expenses and photos?"
+                                          class="mt-4">
                                         <button type="submit" class="outline" data-variant="danger">Delete stop</button>
                                     </form>
                                 </div>
@@ -284,7 +304,8 @@
                     <details class="mb-4">
                         <summary>Add a stop</summary>
                         <div class="p-4">
-                            <form method="post" th:action="@{/days/{id}/stops(id=${day.id})}">
+                            <form method="post"
+                                  th:attr="action=@{/days/{id}/stops(id=${day.id})} + '#' + ${'day-' + day.id}">
                                 <label data-field>Name
                                     <input type="text" name="name" required maxlength="255">
                                 </label>
@@ -300,7 +321,7 @@
                     </details>
 
                     <form method="post"
-                          th:action="@{/days/{id}/delete(id=${day.id})}"
+                          th:attr="action=@{/days/{id}/delete(id=${day.id})} + '#itinerary'"
                           hx-confirm="Delete this day and all of its stops?">
                         <button type="submit" class="outline" data-variant="danger">Delete day</button>
                     </form>
@@ -310,7 +331,8 @@
             <details>
                 <summary>Add a day</summary>
                 <div class="p-4">
-                    <form method="post" th:action="@{/trips/{id}/days(id=${trip.id})}">
+                    <form method="post"
+                          th:attr="action=@{/trips/{id}/days(id=${trip.id})} + '#itinerary'">
                         <div class="row">
                             <label class="col-4" data-field>Date
                                 <input type="date" name="date">
