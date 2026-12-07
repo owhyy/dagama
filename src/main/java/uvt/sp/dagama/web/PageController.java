@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -107,15 +108,29 @@ public class PageController {
             @RequestParam(required = false) String description,
             @RequestParam(required = false) String currency,
             @RequestParam(required = false) String edit,
-            RedirectAttributes redirect) {
+            @RequestHeader(value = "HX-Request", required = false) String htmx,
+            RedirectAttributes redirect,
+            Model model) {
         String inline = inlineEdit(edit);
         String error = tripFormError(title, startDate, endDate, currency);
         if (error != null) {
+            if (htmx != null && inline != null) {
+                addInlineModel(model, service.getTrip(id), inline,
+                        title, destination, startDate, endDate, description, currency);
+                model.addAttribute("openEdit", inline);
+                model.addAttribute("inlineError", error);
+                return "fragments :: tripField";
+            }
             return flashError(redirect,
                     inline == null ? "/trips/" + id + "/edit" : "/trips/" + id + "?edit=" + inline,
                     error);
         }
-        service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
+        TripView updated = service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
+        if (htmx != null && inline != null) {
+            addInlineModel(model, updated, inline, updated.title(), updated.destination(),
+                    updated.startDate(), updated.endDate(), updated.description(), updated.currency());
+            return "fragments :: tripField";
+        }
         return "redirect:/trips/" + id;
     }
 
@@ -130,6 +145,12 @@ public class PageController {
                 .flatMap(day -> day.stops().stream())
                 .toList();
         model.addAttribute("trip", trip);
+        model.addAttribute("title", trip.title());
+        model.addAttribute("destination", trip.destination());
+        model.addAttribute("startDate", trip.startDate());
+        model.addAttribute("endDate", trip.endDate());
+        model.addAttribute("description", trip.description());
+        model.addAttribute("currency", trip.currency());
         model.addAttribute("stopCount", allStops.size());
         model.addAttribute("durationMinutes", allStops.stream().mapToInt(StopView::durationMinutes).sum());
         model.addAttribute("totalExpenses", allStops.stream()
@@ -297,6 +318,19 @@ public class PageController {
 
     private static String inlineEdit(String edit) {
         return edit != null && INLINE_EDIT_FIELDS.contains(edit) ? edit : null;
+    }
+
+    private static void addInlineModel(Model model, TripView trip, String field,
+                                       String title, String destination, LocalDate startDate,
+                                       LocalDate endDate, String description, String currency) {
+        model.addAttribute("trip", trip);
+        model.addAttribute("field", field);
+        model.addAttribute("title", title);
+        model.addAttribute("destination", destination);
+        model.addAttribute("startDate", startDate);
+        model.addAttribute("endDate", endDate);
+        model.addAttribute("description", description);
+        model.addAttribute("currency", currency);
     }
 
     private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {

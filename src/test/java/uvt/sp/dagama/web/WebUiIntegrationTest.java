@@ -30,6 +30,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -219,7 +220,10 @@ class WebUiIntegrationTest {
                 .andExpect(content().string(containsString("name=\"edit\" value=\"title\"")))
                 .andExpect(content().string(containsString("name=\"edit\" value=\"dates\"")))
                 .andExpect(content().string(containsString("name=\"title\" value=\"Alps\"")))
-                .andExpect(content().string(containsString("name=\"destination\" value=\"Chamonix\"")));
+                .andExpect(content().string(containsString("name=\"destination\" value=\"Chamonix\"")))
+                .andExpect(content().string(containsString("hx-target=\"closest details\"")))
+                .andExpect(content().string(containsString(
+                        "hx-on:click=\"event.preventDefault(); this.closest('details').open = false\"")));
     }
 
     @Test
@@ -247,6 +251,56 @@ class WebUiIntegrationTest {
         assertThat(updated.endDate()).isEqualTo(LocalDate.of(2026, 6, 7));
         assertThat(updated.description()).isEqualTo("Hiking week");
         assertThat(updated.currency()).isEqualTo("EUR");
+    }
+
+    @Test
+    void savesAnInlineFieldWithoutLeavingThePage() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .header("HX-Request", "true")
+                        .param("title", "Alps 2027")
+                        .param("destination", "Chamonix")
+                        .param("startDate", "2026-06-01")
+                        .param("endDate", "2026-06-07")
+                        .param("description", "Hiking week")
+                        .param("currency", "EUR")
+                        .param("edit", "title"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<details class=\"inline-edit\">")))
+                .andExpect(content().string(containsString("<h1>Alps 2027</h1>")))
+                .andExpect(content().string(not(containsString("open=\"open\""))));
+
+        assertThat(service.getTrip(trip.id()).title()).isEqualTo("Alps 2027");
+    }
+
+    @Test
+    void returnsTheOpenEditorOnInlineValidationFailure() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .header("HX-Request", "true")
+                        .param("title", "Alps")
+                        .param("destination", "Chamonix")
+                        .param("startDate", "2026-06-07")
+                        .param("endDate", "2026-06-01")
+                        .param("description", "Hiking week")
+                        .param("currency", "EUR")
+                        .param("edit", "dates"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("open=\"open\"")))
+                .andExpect(content().string(containsString(
+                        "The end date cannot be before the start date.")))
+                .andExpect(content().string(containsString("name=\"startDate\"")))
+                .andExpect(content().string(containsString("value=\"2026-06-07\"")));
+
+        assertThat(service.getTrip(trip.id()).startDate()).isEqualTo(LocalDate.of(2026, 6, 1));
     }
 
     @Test
