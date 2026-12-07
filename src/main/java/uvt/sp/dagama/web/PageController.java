@@ -35,11 +35,15 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Server-rendered pages for the itinerary UI. */
 @Controller
 public class PageController {
+
+    private static final Set<String> INLINE_EDIT_FIELDS =
+            Set.of("title", "destination", "dates", "description", "currency");
 
     private final TripService service;
     private final StopRepository stops;
@@ -100,10 +104,14 @@ public class PageController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) String description,
             @RequestParam(required = false) String currency,
+            @RequestParam(required = false) String edit,
             RedirectAttributes redirect) {
+        String inline = inlineEdit(edit);
         String error = tripFormError(title, startDate, endDate, currency);
         if (error != null) {
-            return flashError(redirect, "/trips/" + id + "/edit", error);
+            return flashError(redirect,
+                    inline == null ? "/trips/" + id + "/edit" : "/trips/" + id + "?edit=" + inline,
+                    error);
         }
         service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
         return "redirect:/trips/" + id;
@@ -113,6 +121,7 @@ public class PageController {
     public String trip(@PathVariable long id,
                        @RequestParam(required = false) Long open,
                        @RequestParam(required = false) Long openDay,
+                       @RequestParam(required = false) String edit,
                        Model model) {
         TripView trip = service.getTrip(id);
         List<StopView> allStops = trip.days().stream()
@@ -132,6 +141,7 @@ public class PageController {
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
+        model.addAttribute("openEdit", inlineEdit(edit));
         model.addAttribute("openDay", allStops.stream()
                 .filter(stop -> stop.id().equals(open))
                 .map(StopView::dayId)
@@ -281,6 +291,10 @@ public class PageController {
 
     private static String stopPath(long tripId, long stopId) {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+    }
+
+    private static String inlineEdit(String edit) {
+        return edit != null && INLINE_EDIT_FIELDS.contains(edit) ? edit : null;
     }
 
     private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {

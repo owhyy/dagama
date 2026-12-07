@@ -59,6 +59,50 @@
         details:not([open]) > summary::after {
             transform: none;
         }
+
+        .inline-edit {
+            border: 0;
+            border-radius: 0;
+            overflow: visible;
+        }
+
+        .inline-edit + .inline-edit {
+            margin-top: 0;
+        }
+
+        .inline-edit > summary {
+            display: inline-flex;
+            justify-content: flex-start;
+            padding: 0;
+            font-weight: inherit;
+            background: none;
+        }
+
+        .inline-edit > summary::after {
+            content: none;
+        }
+
+        .inline-edit[open] > summary {
+            border-bottom: 0;
+        }
+
+        .inline-edit > summary:hover {
+            background-color: transparent;
+        }
+
+        .inline-edit > summary:hover > * {
+            text-decoration: underline dotted;
+            text-underline-offset: 0.2em;
+        }
+
+        .inline-edit > summary h1 {
+            margin: 0;
+        }
+
+        .inline-edit > form {
+            max-width: 42rem;
+            margin: var(--space-2) 0 var(--space-4);
+        }
     </style>
 </head>
 <body>
@@ -67,5 +111,14 @@
         <a th:href="@{/trips}"><strong>DaGama</strong></a>
     </nav>
 </header>
+<th:block th:fragment="tripHiddenFields(except)">
+    <input type="hidden" name="title" th:if="${except != 'title'}" th:value="${trip.title}">
+    <input type="hidden" name="destination" th:if="${except != 'destination'}" th:value="${trip.destination}">
+    <input type="hidden" name="startDate" th:if="${except != 'dates'}" th:value="${trip.startDate}">
+    <input type="hidden" name="endDate" th:if="${except != 'dates'}" th:value="${trip.endDate}">
+    <textarea name="description" hidden th:if="${except != 'description'}" th:text="${trip.description}"></textarea>
+    <input type="hidden" name="currency" th:if="${except != 'currency'}" th:value="${trip.currency}">
+    <input type="hidden" name="edit" th:value="${except}">
+</th:block>
 </body>
 </html>
