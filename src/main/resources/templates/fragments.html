@@ -64,30 +64,46 @@
             transform: none;
         }
 
-        .inline-field {
-            display: block;
+        .inline-edit {
+            border: 0;
+            border-radius: 0;
+            overflow: visible;
         }
 
-        .inline-display {
-            cursor: pointer;
-            border-radius: 0.25rem;
+        .inline-edit + .inline-edit {
+            margin-top: 0;
         }
 
-        .inline-display:hover,
-        .inline-display:focus-visible {
+        .inline-edit > summary {
+            display: inline-flex;
+            justify-content: flex-start;
+            padding: 0;
+            font-weight: inherit;
+            background: none;
+        }
+
+        .inline-edit > summary::after {
+            content: none;
+        }
+
+        .inline-edit[open] > summary {
+            border-bottom: 0;
+        }
+
+        .inline-edit > summary:hover {
+            background-color: transparent;
+        }
+
+        .inline-edit > summary:hover > * {
             text-decoration: underline dotted;
             text-underline-offset: 0.2em;
         }
 
-        h1.inline-display {
+        .inline-edit > summary h1 {
             margin: 0;
         }
 
-        .inline-description {
-            white-space: pre-line;
-        }
-
-        .inline-editor {
+        .inline-edit > form {
             max-width: 42rem;
             margin: var(--space-2) 0 var(--space-4);
         }
@@ -102,94 +118,18 @@
         <th:block th:if="${title != null}">
             <a th:href="@{/trips}">Trips</a>
             <span aria-hidden="true">/</span>
-            <strong th:id="'header-trip-title'" th:text="${title}" aria-current="page">Trip</strong>
+            <strong th:text="${title}" aria-current="page">Trip</strong>
         </th:block>
     </nav>
 </header>
-<th:block th:fragment="inlineDisplay">
-    <strong th:if="${oobTitle}" id="header-trip-title" hx-swap-oob="outerHTML"
-            th:text="${trip.title}" aria-current="page">Trip</strong>
-    <th:block th:switch="${field}">
-        <h1 th:case="'title'" class="inline-display" role="button" tabindex="0"
-            th:text="${trip.title}"
-            th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-            hx-target="closest [data-inline-field]" hx-swap="innerHTML"
-            hx-trigger="click, keyup[key=='Enter'], keyup[key==' ']">Trip</h1>
-        <span th:case="'destination'" class="inline-display" role="button" tabindex="0"
-              th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-              hx-target="closest [data-inline-field]" hx-swap="innerHTML"
-              hx-trigger="click, keyup[key=='Enter'], keyup[key==' ']">
-            <span th:if="${trip.destination}" th:text="${trip.destination}">Chamonix</span>
-            <span th:unless="${trip.destination}" class="text-light">Add a destination</span>
-        </span>
-        <span th:case="'dates'" class="inline-display" role="button" tabindex="0"
-              th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-              hx-target="closest [data-inline-field]" hx-swap="innerHTML"
-              hx-trigger="click, keyup[key=='Enter'], keyup[key==' ']">
-            <th:block th:if="${trip.startDate != null or trip.endDate != null}">
-                <time th:if="${trip.startDate != null}"
-                      th:datetime="${trip.startDate}"
-                      th:text="${trip.startDate}">Start</time>
-                <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
-                <time th:if="${trip.endDate != null}"
-                      th:datetime="${trip.endDate}"
-                      th:text="${trip.endDate}">End</time>
-            </th:block>
-            <span th:if="${trip.startDate == null and trip.endDate == null}" class="text-light">Add dates</span>
-        </span>
-        <span th:case="'currency'" class="inline-display" role="button" tabindex="0"
-              th:text="${trip.currency}"
-              th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-              hx-target="closest [data-inline-field]" hx-swap="innerHTML"
-              hx-trigger="click, keyup[key=='Enter'], keyup[key==' ']">RON</span>
-        <span th:case="'description'" class="inline-display inline-description" role="button" tabindex="0"
-              th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-              hx-target="closest [data-inline-field]" hx-swap="innerHTML"
-              hx-trigger="click, keyup[key=='Enter'], keyup[key==' ']">
-            <span th:if="${trip.description}" th:text="${trip.description}">Description</span>
-            <span th:unless="${trip.description}" class="text-light">Add a description</span>
-        </span>
-    </th:block>
-</th:block>
-<th:block th:fragment="inlineEditor">
-    <form method="post" class="inline-editor"
-          th:action="@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-          th:attr="hx-post=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field})}"
-          hx-target="closest [data-inline-field]" hx-swap="innerHTML">
-        <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
-        <th:block th:switch="${field}">
-            <label th:case="'title'" data-field>Title
-                <input type="text" name="title" required maxlength="255" th:value="${title}" autofocus>
-            </label>
-            <label th:case="'destination'" data-field>Destination
-                <input type="text" name="destination" maxlength="255" th:value="${destination}" autofocus>
-            </label>
-            <div th:case="'dates'" class="row">
-                <label class="col-6" data-field>Start date
-                    <input type="date" name="startDate" th:value="${startDate}" autofocus>
-                </label>
-                <label class="col-6" data-field>End date
-                    <input type="date" name="endDate" th:value="${endDate}">
-                </label>
-            </div>
-            <label th:case="'currency'" data-field>Currency
-                <select name="currency" autofocus>
-                    <option value="RON" th:selected="${currency == 'RON'}">RON</option>
-                    <option value="EUR" th:selected="${currency == 'EUR'}">EUR</option>
-                    <option value="USD" th:selected="${currency == 'USD'}">USD</option>
-                </select>
-            </label>
-            <label th:case="'description'" data-field>Description
-                <textarea name="description" rows="3" maxlength="2000" th:text="${description}" autofocus></textarea>
-            </label>
-        </th:block>
-        <div class="hstack">
-            <button type="submit">Save</button>
-            <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}"
-               th:attr="hx-get=@{/trips/{id}/inline/{field}(id=${trip.id},field=${field},display=true)}"
-               hx-target="closest [data-inline-field]" hx-swap="innerHTML">Cancel</a>
-        </div>
-    </form>
+<th:block th:fragment="tripHiddenFields(except)">
+    <input type="hidden" name="title" th:if="${except != 'title'}" th:value="${trip.title}">
+    <input type="hidden" name="destination" th:if="${except != 'destination'}" th:value="${trip.destination}">
+    <input type="hidden" name="startDate" th:if="${except != 'dates'}" th:value="${trip.startDate}">
+    <input type="hidden" name="endDate" th:if="${except != 'dates'}" th:value="${trip.endDate}">
+    <textarea name="description" hidden th:if="${except != 'description'}" th:text="${trip.description}"></textarea>
+    <input type="hidden" name="currency" th:if="${except != 'currency'}" th:value="${trip.currency}">
+    <input type="hidden" name="edit" th:value="${except}">
 </th:block>
 </body>
 </html>

@@ -11,7 +11,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -42,6 +41,9 @@ import java.util.stream.Collectors;
 /** Server-rendered pages for the itinerary UI. */
 @Controller
 public class PageController {
+
+    private static final Set<String> INLINE_EDIT_FIELDS =
+            Set.of("title", "destination", "dates", "description", "currency");
 
     private static final Set<String> CURRENCIES = Set.of("RON", "EUR", "USD");
 
@@ -89,90 +91,39 @@ public class PageController {
         return "new-trip";
     }
 
-    @GetMapping("/trips/{id}/inline/{field:title|destination|dates|currency|description}")
-    public String inlineEditor(
-            @PathVariable long id,
-            @PathVariable String field,
-            @RequestParam(defaultValue = "false") boolean display,
-            Model model) {
-        TripView trip = service.getTrip(id);
-        model.addAttribute("trip", trip);
-        model.addAttribute("field", field);
-        if (display) {
-            return "fragments :: inlineDisplay";
-        }
-        model.addAttribute("title", trip.title());
-        model.addAttribute("destination", trip.destination());
-        model.addAttribute("startDate", trip.startDate());
-        model.addAttribute("endDate", trip.endDate());
-        model.addAttribute("description", trip.description());
-        model.addAttribute("currency", trip.currency());
-        return "fragments :: inlineEditor";
+    @GetMapping("/trips/{id}/edit")
+    public String editTrip(@PathVariable long id, Model model) {
+        model.addAttribute("trip", service.getTrip(id));
+        return "edit-trip";
     }
 
-    @PostMapping("/trips/{id}/inline/{field:title|destination|dates|currency|description}")
-    public String updateInline(
+    @PostMapping("/trips/{id}/edit")
+    public String updateTrip(
             @PathVariable long id,
-            @PathVariable String field,
-            @RequestParam(required = false) String title,
+            @RequestParam(defaultValue = "") String title,
             @RequestParam(required = false) String destination,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) String description,
             @RequestParam(required = false) String currency,
-            @RequestHeader(value = "HX-Request", required = false) String htmx,
-            RedirectAttributes redirect,
-            Model model) {
-        TripView trip = service.getTrip(id);
-        String error = switch (field) {
-            case "title" -> tripFormError(title == null ? "" : title,
-                    trip.startDate(), trip.endDate(), trip.currency());
-            case "dates" -> tripFormError(trip.title(), startDate, endDate, trip.currency());
-            case "currency" -> tripFormError(trip.title(), trip.startDate(), trip.endDate(), currency);
-            default -> null;
-        };
-        TripRequest request = switch (field) {
-            case "title" -> tripRequest(title == null ? "" : title, trip.destination(),
-                    trip.startDate(), trip.endDate(), trip.description(), trip.currency());
-            case "destination" -> tripRequest(trip.title(), destination,
-                    trip.startDate(), trip.endDate(), trip.description(), trip.currency());
-            case "dates" -> tripRequest(trip.title(), trip.destination(),
-                    startDate, endDate, trip.description(), trip.currency());
-            case "currency" -> tripRequest(trip.title(), trip.destination(),
-                    trip.startDate(), trip.endDate(), trip.description(), currency);
-            case "description" -> tripRequest(trip.title(), trip.destination(),
-                    trip.startDate(), trip.endDate(), description, trip.currency());
-            default -> throw new IllegalStateException("Unknown inline field: " + field);
-        };
+            @RequestParam(required = false) String edit,
+            RedirectAttributes redirect) {
+        String inline = inlineEdit(edit);
+        String error = tripFormError(title, startDate, endDate, currency);
         if (error != null) {
-            if (htmx == null) {
-                return flashError(redirect, "/trips/" + id, error);
-            }
-            model.addAttribute("trip", trip);
-            model.addAttribute("field", field);
-            model.addAttribute("error", error);
-            model.addAttribute("title", title == null ? "" : title);
-            model.addAttribute("destination", destination);
-            model.addAttribute("startDate", startDate);
-            model.addAttribute("endDate", endDate);
-            model.addAttribute("description", description);
-            model.addAttribute("currency", currency);
-            return "fragments :: inlineEditor";
+            return flashError(redirect,
+                    inline == null ? "/trips/" + id + "/edit" : "/trips/" + id + "?edit=" + inline,
+                    error);
         }
-        TripView updated = service.updateTrip(id, request);
-        if (htmx == null) {
-            return "redirect:/trips/" + id;
-        }
-        model.addAttribute("trip", updated);
-        model.addAttribute("field", field);
-        model.addAttribute("oobTitle", "title".equals(field));
-        return "fragments :: inlineDisplay";
+        service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));
+        return "redirect:/trips/" + id;
     }
 
     @GetMapping("/trips/{id}")
     public String trip(@PathVariable long id,
                        @RequestParam(required = false) Long open,
                        @RequestParam(required = false) Long openDay,
+                       @RequestParam(required = false) String edit,
                        Model model) {
         TripView trip = service.getTrip(id);
         List<StopView> allStops = trip.days().stream()
@@ -192,6 +143,7 @@ public class PageController {
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
+        model.addAttribute("openEdit", inlineEdit(edit));
         model.addAttribute("openDay", allStops.stream()
                 .filter(stop -> stop.id().equals(open))
                 .map(StopView::dayId)
@@ -341,6 +293,10 @@ public class PageController {
 
     private static String stopPath(long tripId, long stopId) {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
+    }
+
+    private static String inlineEdit(String edit) {
+        return edit != null && INLINE_EDIT_FIELDS.contains(edit) ? edit : null;
     }
 
     private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {

@@ -164,7 +164,49 @@ class WebUiIntegrationTest {
     }
 
     @Test
-    void rendersInlineEditorsOnTheTripPage() throws Exception {
+    void editsATrip() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+
+        mockMvc.perform(get("/trips/" + trip.id() + "/edit"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("edit-trip"))
+                .andExpect(content().string(containsString("Alps")))
+                .andExpect(content().string(containsString("Chamonix")))
+                .andExpect(content().string(containsString("Save changes")));
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Alps 2027")
+                        .param("destination", "Zermatt")
+                        .param("startDate", "2027-07-01")
+                        .param("endDate", "2027-07-05")
+                        .param("description", "A longer hike")
+                        .param("currency", "USD"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()));
+
+        TripView updated = service.getTrip(trip.id());
+        assertThat(updated.title()).isEqualTo("Alps 2027");
+        assertThat(updated.destination()).isEqualTo("Zermatt");
+        assertThat(updated.startDate()).isEqualTo(LocalDate.of(2027, 7, 1));
+        assertThat(updated.endDate()).isEqualTo(LocalDate.of(2027, 7, 5));
+        assertThat(updated.description()).isEqualTo("A longer hike");
+        assertThat(updated.currency()).isEqualTo("USD");
+
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Bad dates")
+                        .param("startDate", "2027-07-05")
+                        .param("endDate", "2027-07-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id() + "/edit"));
+
+        assertThat(service.getTrip(trip.id()).title()).isEqualTo("Alps 2027");
+    }
+
+    @Test
+    void offersInlineEditorsOnTheTripPage() throws Exception {
         TripView trip = service.createTrip(new TripRequest(
                 "Alps", "Chamonix",
                 LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
@@ -173,32 +215,11 @@ class WebUiIntegrationTest {
         mockMvc.perform(get("/trips/" + trip.id()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("trip"))
-                .andExpect(content().string(containsString("id=\"trip-title\"")))
-                .andExpect(content().string(containsString("id=\"trip-destination\"")))
-                .andExpect(content().string(containsString("id=\"trip-dates\"")))
-                .andExpect(content().string(containsString("id=\"trip-currency\"")))
-                .andExpect(content().string(containsString("id=\"trip-description\"")))
-                .andExpect(content().string(containsString(
-                        "hx-get=\"/trips/" + trip.id() + "/inline/title\"")))
-                .andExpect(content().string(containsString("class=\"inline-display\"")))
-                .andExpect(content().string(containsString("Alps")))
-                .andExpect(content().string(containsString("Chamonix")));
-    }
-
-    @Test
-    void returnsTheInlineEditorFragment() throws Exception {
-        TripView trip = service.createTrip(new TripRequest(
-                "Alps", "Chamonix",
-                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
-                "Hiking week", "EUR"));
-
-        mockMvc.perform(get("/trips/" + trip.id() + "/inline/title"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"title\"")))
-                .andExpect(content().string(containsString("value=\"Alps\"")))
-                .andExpect(content().string(containsString("autofocus")))
-                .andExpect(content().string(containsString(
-                        "hx-post=\"/trips/" + trip.id() + "/inline/title\"")));
+                .andExpect(content().string(containsString("class=\"inline-edit\"")))
+                .andExpect(content().string(containsString("name=\"edit\" value=\"title\"")))
+                .andExpect(content().string(containsString("name=\"edit\" value=\"dates\"")))
+                .andExpect(content().string(containsString("name=\"title\" value=\"Alps\"")))
+                .andExpect(content().string(containsString("name=\"destination\" value=\"Chamonix\"")));
     }
 
     @Test
@@ -208,14 +229,16 @@ class WebUiIntegrationTest {
                 LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
                 "Hiking week", "EUR"));
 
-        mockMvc.perform(post("/trips/" + trip.id() + "/inline/title")
-                        .header("HX-Request", "true")
-                        .param("title", "Alps 2027"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Alps 2027")))
-                .andExpect(content().string(containsString("class=\"inline-display\"")))
-                .andExpect(content().string(containsString("id=\"header-trip-title\"")))
-                .andExpect(content().string(containsString("hx-swap-oob=\"outerHTML\"")));
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Alps 2027")
+                        .param("destination", "Chamonix")
+                        .param("startDate", "2026-06-01")
+                        .param("endDate", "2026-06-07")
+                        .param("description", "Hiking week")
+                        .param("currency", "EUR")
+                        .param("edit", "title"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()));
 
         TripView updated = service.getTrip(trip.id());
         assertThat(updated.title()).isEqualTo("Alps 2027");
@@ -227,58 +250,30 @@ class WebUiIntegrationTest {
     }
 
     @Test
-    void returnsTheEditorWhenInlineValidationFails() throws Exception {
+    void reopensTheInlineEditorWhenValidationFails() throws Exception {
         TripView trip = service.createTrip(new TripRequest(
                 "Alps", "Chamonix",
                 LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
                 "Hiking week", "EUR"));
 
-        mockMvc.perform(post("/trips/" + trip.id() + "/inline/dates")
-                        .header("HX-Request", "true")
+        mockMvc.perform(post("/trips/" + trip.id() + "/edit")
+                        .param("title", "Alps")
+                        .param("destination", "Chamonix")
                         .param("startDate", "2026-06-07")
-                        .param("endDate", "2026-06-01"))
+                        .param("endDate", "2026-06-01")
+                        .param("description", "Hiking week")
+                        .param("currency", "EUR")
+                        .param("edit", "dates"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id() + "?edit=dates"))
+                .andExpect(flash().attribute("error", "The end date cannot be before the start date."));
+
+        mockMvc.perform(get("/trips/" + trip.id() + "?edit=dates"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(
-                        "The end date cannot be before the start date.")))
-                .andExpect(content().string(containsString("name=\"startDate\"")))
-                .andExpect(content().string(containsString("value=\"2026-06-07\"")))
-                .andExpect(content().string(containsString("autofocus")));
+                .andExpect(view().name("trip"))
+                .andExpect(content().string(containsString("open=\"open\"")));
 
         assertThat(service.getTrip(trip.id()).startDate()).isEqualTo(LocalDate.of(2026, 6, 1));
-    }
-
-    @Test
-    void redirectsInlineUpdatesWithoutHtmx() throws Exception {
-        TripView trip = service.createTrip(new TripRequest(
-                "Alps", "Chamonix",
-                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
-                "Hiking week", "EUR"));
-
-        mockMvc.perform(post("/trips/" + trip.id() + "/inline/title")
-                        .param("title", "Alps 2027"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/trips/" + trip.id()));
-
-        assertThat(service.getTrip(trip.id()).title()).isEqualTo("Alps 2027");
-
-        mockMvc.perform(post("/trips/" + trip.id() + "/inline/dates")
-                        .param("startDate", "2026-06-07")
-                        .param("endDate", "2026-06-01"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/trips/" + trip.id()))
-                .andExpect(flash().attribute("error",
-                        "The end date cannot be before the start date."));
-    }
-
-    @Test
-    void noLongerServesTheFullEditPage() throws Exception {
-        TripView trip = service.createTrip(new TripRequest(
-                "Alps", "Chamonix",
-                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
-                "Hiking week", "EUR"));
-
-        mockMvc.perform(get("/trips/" + trip.id() + "/edit"))
-                .andExpect(status().isNotFound());
     }
 
     @Test

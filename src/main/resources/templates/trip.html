@@ -6,9 +6,20 @@
 <main class="container">
     <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
 
-    <div class="hstack mt-8 mb-4" th:with="field='title'">
-        <div class="inline-field" data-inline-field id="trip-title"
-             th:insert="~{fragments :: inlineDisplay}"></div>
+    <div class="hstack mt-8 mb-4">
+        <details class="inline-edit" th:attr="open=${openEdit == 'title'} ? 'open' : null">
+            <summary><h1 th:text="${trip.title}">Trip</h1></summary>
+            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                <th:block th:replace="~{fragments :: tripHiddenFields('title')}"></th:block>
+                <label data-field>Title
+                    <input type="text" name="title" required maxlength="255" th:value="${trip.title}">
+                </label>
+                <div class="hstack">
+                    <button type="submit">Save</button>
+                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                </div>
+            </form>
+        </details>
     </div>
 
     <section class="mb-8">
@@ -18,23 +29,80 @@
                 <tbody>
                 <tr>
                     <th scope="row">Destination</th>
-                    <td th:with="field='destination'">
-                        <div class="inline-field" data-inline-field id="trip-destination"
-                             th:insert="~{fragments :: inlineDisplay}"></div>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'destination'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.destination}" th:text="${trip.destination}">Chamonix</span>
+                                <span th:unless="${trip.destination}" class="text-light">Add a destination</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('destination')}"></th:block>
+                                <label data-field>Destination
+                                    <input type="text" name="destination" maxlength="255" th:value="${trip.destination}">
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 <tr>
                     <th scope="row">Dates</th>
-                    <td th:with="field='dates'">
-                        <div class="inline-field" data-inline-field id="trip-dates"
-                             th:insert="~{fragments :: inlineDisplay}"></div>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'dates'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.startDate != null or trip.endDate != null}">
+                                    <time th:if="${trip.startDate != null}"
+                                          th:datetime="${trip.startDate}"
+                                          th:text="${trip.startDate}">Start</time>
+                                    <span th:if="${trip.startDate != null and trip.endDate != null}">–</span>
+                                    <time th:if="${trip.endDate != null}"
+                                          th:datetime="${trip.endDate}"
+                                          th:text="${trip.endDate}">End</time>
+                                </span>
+                                <span th:if="${trip.startDate == null and trip.endDate == null}"
+                                      class="text-light">Add dates</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('dates')}"></th:block>
+                                <div class="row">
+                                    <label class="col-6" data-field>Start date
+                                        <input type="date" name="startDate" th:value="${trip.startDate}">
+                                    </label>
+                                    <label class="col-6" data-field>End date
+                                        <input type="date" name="endDate" th:value="${trip.endDate}">
+                                    </label>
+                                </div>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 <tr>
                     <th scope="row">Currency</th>
-                    <td th:with="field='currency'">
-                        <div class="inline-field" data-inline-field id="trip-currency"
-                             th:insert="~{fragments :: inlineDisplay}"></div>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'currency'} ? 'open' : null">
+                            <summary th:text="${trip.currency}">RON</summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('currency')}"></th:block>
+                                <label data-field>Currency
+                                    <select name="currency">
+                                        <option value="RON" th:selected="${trip.currency == 'RON'}">RON</option>
+                                        <option value="EUR" th:selected="${trip.currency == 'EUR'}">EUR</option>
+                                        <option value="USD" th:selected="${trip.currency == 'USD'}">USD</option>
+                                    </select>
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 <tr>
@@ -58,9 +126,24 @@
                 </tr>
                 <tr>
                     <th scope="row">Description</th>
-                    <td th:with="field='description'">
-                        <div class="inline-field" data-inline-field id="trip-description"
-                             th:insert="~{fragments :: inlineDisplay}"></div>
+                    <td>
+                        <details class="inline-edit" th:attr="open=${openEdit == 'description'} ? 'open' : null">
+                            <summary>
+                                <span th:if="${trip.description}" th:text="${trip.description}">Description</span>
+                                <span th:unless="${trip.description}" class="text-light">Add a description</span>
+                            </summary>
+                            <form method="post" th:action="@{/trips/{id}/edit(id=${trip.id})}">
+                                <th:block th:replace="~{fragments :: tripHiddenFields('description')}"></th:block>
+                                <label data-field>Description
+                                    <textarea name="description" rows="3" maxlength="2000"
+                                              th:text="${trip.description}"></textarea>
+                                </label>
+                                <div class="hstack">
+                                    <button type="submit">Save</button>
+                                    <a class="button outline" th:href="@{/trips/{id}(id=${trip.id})}">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 </tbody>
