@@ -67,7 +67,6 @@ handles inline saves, so every flow also works with JavaScript disabled.
 | `GET /trips` | Trip list |
 | `GET /trips/new` | Create trip form |
 | `GET /trips/{id}` | Itinerary: days, stops, expenses, and photos |
-| `GET /trips/{id}/edit` | Full trip edit form |
 
 ## Project layout
 
