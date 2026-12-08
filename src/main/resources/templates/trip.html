@@ -229,7 +229,7 @@
                                     <dialog th:id="|edit-stop-${stop.id}|" closedby="any"
                                             th:attr="open=${openStopEdit != null and openStopEdit == stop.id} ? 'open' : null">
                                         <form method="post"
-                                              th:action="@{/stops/{id}/edit(id=${stop.id})}">
+                                              th:action="@{/stops/{id}/edit(id=${stop.id})} + '#stop-' + ${stop.id}">
                                             <header>
                                                 <h3>Edit stop</h3>
                                                 <p th:text="${stop.name}">Stop</p>

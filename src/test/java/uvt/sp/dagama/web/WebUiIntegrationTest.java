@@ -208,6 +208,8 @@ class WebUiIntegrationTest {
                         "commandfor=\"edit-stop-" + stop.id() + "\"")))
                 .andExpect(content().string(containsString("command=\"show-modal\"")))
                 .andExpect(content().string(containsString("command=\"close\"")))
+                .andExpect(content().string(containsString(
+                        "action=\"/stops/" + stop.id() + "/edit#stop-" + stop.id() + "\"")))
                 .andExpect(content().string(containsString("value=\"Cable car\"")))
                 .andExpect(content().string(containsString("value=\"120\"")))
                 .andExpect(content().string(containsString("Up to 3842 m")));
