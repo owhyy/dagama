@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -186,6 +187,67 @@ class WebUiIntegrationTest {
                 .andExpect(content().string(containsString("Aiguille du Midi")))
                 .andExpect(content().string(containsString("Cable car")))
                 .andExpect(content().string(containsString("120")));
+    }
+
+    @Test
+    void editsAStopFromTheItinerary() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+        DayView day = service.addDay(trip.id(), new DayRequest(
+                null, LocalDate.of(2026, 6, 2), "Arrival"));
+        StopView stop = service.addStop(day.id(), new StopRequest(
+                "Cable car", "Up to 3842 m", 120, null));
+
+        mockMvc.perform(get("/trips/" + trip.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Edit stop")))
+                .andExpect(content().string(containsString("<dialog id=\"edit-stop-" + stop.id() + "\"")))
+                .andExpect(content().string(containsString(
+                        "commandfor=\"edit-stop-" + stop.id() + "\"")))
+                .andExpect(content().string(containsString("command=\"show-modal\"")))
+                .andExpect(content().string(containsString("command=\"close\"")))
+                .andExpect(content().string(containsString(
+                        "action=\"/stops/" + stop.id() + "/edit#stop-" + stop.id() + "\"")))
+                .andExpect(content().string(containsString("value=\"Cable car\"")))
+                .andExpect(content().string(containsString("value=\"120\"")))
+                .andExpect(content().string(containsString("Up to 3842 m")));
+
+        mockMvc.perform(post("/stops/" + stop.id() + "/edit")
+                        .param("name", "Cable car up")
+                        .param("description", "Up to 3842 m")
+                        .param("durationMinutes", "150"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "/trips/" + trip.id() + "?open=" + stop.id() + "#stop-" + stop.id()));
+
+        StopView updated = service.getStop(stop.id());
+        assertThat(updated.name()).isEqualTo("Cable car up");
+        assertThat(updated.description()).isEqualTo("Up to 3842 m");
+        assertThat(updated.durationMinutes()).isEqualTo(150);
+        assertThat(updated.sortOrder()).isEqualTo(stop.sortOrder());
+
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(post("/stops/" + stop.id() + "/edit")
+                        .session(session)
+                        .param("name", "  ")
+                        .param("description", "Up to 3842 m")
+                        .param("durationMinutes", "-5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()
+                        + "?open=" + stop.id() + "&editStop=" + stop.id()
+                        + "#stop-" + stop.id()))
+                .andExpect(flash().attribute("error", "A stop needs a name."));
+
+        mockMvc.perform(get("/trips/" + trip.id()
+                        + "?open=" + stop.id() + "&editStop=" + stop.id())
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("open=\"open\"")))
+                .andExpect(content().string(containsString("A stop needs a name.")));
+
+        assertThat(service.getStop(stop.id()).name()).isEqualTo("Cable car up");
     }
 
     @Test

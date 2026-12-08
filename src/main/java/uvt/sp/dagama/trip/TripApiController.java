@@ -89,6 +89,11 @@ public class TripApiController {
         return service.getStop(id);
     }
 
+    @PutMapping("/stops/{id}")
+    public StopView updateStop(@PathVariable long id, @Valid @RequestBody StopRequest request) {
+        return service.updateStop(id, request);
+    }
+
     @DeleteMapping("/stops/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteStop(@PathVariable long id) {

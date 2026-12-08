@@ -4,7 +4,7 @@
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header(${trip.title})}"></header>
 <main class="container">
-    <p th:if="${error}" role="alert" data-variant="danger" th:text="${error}"></p>
+    <p th:if="${error != null and openStopEdit == null}" role="alert" data-variant="danger" th:text="${error}"></p>
 
     <div class="hstack mt-8 mb-4">
         <th:block th:with="field='title'">
@@ -103,7 +103,7 @@
                     <ul class="unstyled vstack mb-4" th:unless="${#lists.isEmpty(day.stops)}">
                         <li th:each="stop : ${day.stops}">
                             <details th:id="|stop-${stop.id}|"
-                                     th:attr="open=${openStop != null and openStop == stop.id} ? 'open' : null">
+                                     th:attr="open=${(openStop != null and openStop == stop.id) or (openStopEdit != null and openStopEdit == stop.id)} ? 'open' : null">
                                 <summary>
                                     <span>
                                         <span th:text="${stop.name}">Stop</span>
@@ -215,12 +215,49 @@
                                         </details>
                                     </section>
 
-                                    <form method="post"
-                                          th:attr="action=@{/stops/{id}/delete(id=${stop.id})} + '#' + ${'day-' + stop.dayId}"
-                                          hx-confirm="Delete this stop, its expenses and photos?"
-                                          class="mt-4">
-                                        <button type="submit" class="outline" data-variant="danger">Delete stop</button>
-                                    </form>
+                                    <div class="hstack mt-4">
+                                        <button type="button" class="outline"
+                                                th:commandfor="|edit-stop-${stop.id}|"
+                                                command="show-modal">Edit stop</button>
+                                        <form method="post"
+                                              th:attr="action=@{/stops/{id}/delete(id=${stop.id})} + '#' + ${'day-' + stop.dayId}"
+                                              hx-confirm="Delete this stop, its expenses and photos?">
+                                            <button type="submit" class="outline" data-variant="danger">Delete stop</button>
+                                        </form>
+                                    </div>
+
+                                    <dialog th:id="|edit-stop-${stop.id}|" closedby="any"
+                                            th:attr="open=${openStopEdit != null and openStopEdit == stop.id} ? 'open' : null">
+                                        <form method="post"
+                                              th:action="@{/stops/{id}/edit(id=${stop.id})} + '#stop-' + ${stop.id}">
+                                            <header>
+                                                <h3>Edit stop</h3>
+                                                <p th:text="${stop.name}">Stop</p>
+                                            </header>
+                                            <div>
+                                                <p th:if="${openStopEdit != null and openStopEdit == stop.id and error != null}"
+                                                   role="alert" data-variant="danger" th:text="${error}"></p>
+                                                <label data-field>Name
+                                                    <input type="text" name="name" required maxlength="255"
+                                                           th:value="${stop.name}">
+                                                </label>
+                                                <label data-field>Description
+                                                    <textarea name="description" rows="3" maxlength="2000"
+                                                              th:text="${stop.description}"></textarea>
+                                                </label>
+                                                <label data-field>Duration (minutes)
+                                                    <input type="number" name="durationMinutes" min="0"
+                                                           th:value="${stop.durationMinutes}">
+                                                </label>
+                                            </div>
+                                            <footer>
+                                                <button type="button" class="outline"
+                                                        th:commandfor="|edit-stop-${stop.id}|"
+                                                        command="close">Cancel</button>
+                                                <button type="submit">Save</button>
+                                            </footer>
+                                        </form>
+                                    </dialog>
                                 </div>
                             </details>
                         </li>

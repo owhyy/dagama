@@ -103,6 +103,13 @@ public class TripService {
         return StopView.from(requireStop(id));
     }
 
+    public StopView updateStop(long id, StopRequest request) {
+        Stop stop = requireStop(id);
+        stop.update(request.name(), request.description(), request.durationMinutes(),
+                request.sortOrder() != null ? request.sortOrder() : stop.getSortOrder());
+        return StopView.from(stops.save(stop));
+    }
+
     public void deleteStop(long id) {
         Stop stop = requireStop(id);
         stop.getDay().getStops().remove(stop);

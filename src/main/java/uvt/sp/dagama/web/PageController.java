@@ -139,6 +139,7 @@ public class PageController {
     public String trip(@PathVariable long id,
                        @RequestParam(required = false) Long open,
                        @RequestParam(required = false) Long openDay,
+                       @RequestParam(required = false) Long editStop,
                        @RequestParam(required = false) String edit,
                        Model model) {
         TripView trip = service.getTrip(id);
@@ -167,6 +168,7 @@ public class PageController {
                         stop -> photos.findByStopIdOrderByUploadedAtAsc(stop.id()))));
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
+        model.addAttribute("openStopEdit", editStop);
         model.addAttribute("openEdit", inlineEdit(edit));
         model.addAttribute("openDay", allStops.stream()
                 .filter(stop -> stop.id().equals(open))
@@ -212,11 +214,9 @@ public class PageController {
             @RequestParam(defaultValue = "0") int durationMinutes,
             RedirectAttributes redirect) {
         DayView day = service.getDay(id);
-        if (name.isBlank()) {
-            return flashError(redirect, "/trips/" + day.tripId(), "A stop needs a name.");
-        }
-        if (durationMinutes < 0) {
-            return flashError(redirect, "/trips/" + day.tripId(), "Duration cannot be negative.");
+        String error = stopFormError(name, durationMinutes);
+        if (error != null) {
+            return flashError(redirect, "/trips/" + day.tripId(), error);
         }
         StopView stop = service.addStop(id, new StopRequest(
                 name.trim(),
@@ -224,6 +224,26 @@ public class PageController {
                 durationMinutes,
                 null));
         return stopRedirect(stop.tripId(), stop.id());
+    }
+
+    @PostMapping("/stops/{id}/edit")
+    public String updateStop(
+            @PathVariable long id,
+            @RequestParam(defaultValue = "") String name,
+            @RequestParam(required = false) String description,
+            @RequestParam(defaultValue = "0") int durationMinutes,
+            RedirectAttributes redirect) {
+        StopView stop = service.getStop(id);
+        String error = stopFormError(name, durationMinutes);
+        if (error != null) {
+            return flashError(redirect, stopEditPath(stop.tripId(), id), error);
+        }
+        service.updateStop(id, new StopRequest(
+                name.trim(),
+                blankToNull(description),
+                durationMinutes,
+                null));
+        return stopRedirect(stop.tripId(), id);
     }
 
     @PostMapping("/stops/{id}/delete")
@@ -319,6 +339,10 @@ public class PageController {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
     }
 
+    private static String stopEditPath(long tripId, long stopId) {
+        return "/trips/" + tripId + "?open=" + stopId + "&editStop=" + stopId + "#stop-" + stopId;
+    }
+
     private static String inlineEdit(String edit) {
         return edit != null && INLINE_EDIT_FIELDS.contains(edit) ? edit : null;
     }
@@ -334,6 +358,16 @@ public class PageController {
         model.addAttribute("endDate", endDate);
         model.addAttribute("description", description);
         model.addAttribute("currency", currency);
+    }
+
+    private static String stopFormError(String name, int durationMinutes) {
+        if (name.isBlank()) {
+            return "A stop needs a name.";
+        }
+        if (durationMinutes < 0) {
+            return "Duration cannot be negative.";
+        }
+        return null;
     }
 
     private static String tripFormError(String title, LocalDate startDate, LocalDate endDate, String currency) {
