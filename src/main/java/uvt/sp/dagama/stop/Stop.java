@@ -64,6 +64,13 @@ public class Stop implements ItineraryComponent {
         this.sortOrder = sortOrder;
     }
 
+    public void update(String name, String description, int durationMinutes, int sortOrder) {
+        this.name = name;
+        this.description = description;
+        this.durationMinutes = durationMinutes;
+        this.sortOrder = sortOrder;
+    }
+
     @Override
     public int stopCount() {
         return 1;

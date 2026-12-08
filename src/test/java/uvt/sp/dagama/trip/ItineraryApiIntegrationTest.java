@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -112,6 +113,51 @@ class ItineraryApiIntegrationTest {
         mockMvc.perform(get("/api/stops/" + firstStop))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sortOrder").value(1));
+    }
+
+    @Test
+    void updatesAStop() throws Exception {
+        long tripId = createTrip();
+        long dayId = addDay(tripId, "2026-06-01", "Day");
+        long stopId = addStop(dayId, "Museum", 60);
+
+        mockMvc.perform(put("/api/stops/" + stopId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Art museum",
+                                  "description": "Modern wing",
+                                  "durationMinutes": 90
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Art museum"))
+                .andExpect(jsonPath("$.description").value("Modern wing"))
+                .andExpect(jsonPath("$.durationMinutes").value(90))
+                .andExpect(jsonPath("$.sortOrder").value(1));
+
+        mockMvc.perform(get("/api/stops/" + stopId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Art museum"));
+
+        mockMvc.perform(put("/api/stops/" + stopId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "", "durationMinutes": 90}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Bad Request"));
+
+        mockMvc.perform(get("/api/stops/" + stopId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Art museum"));
+
+        mockMvc.perform(put("/api/stops/999999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Ghost", "durationMinutes": 10}
+                                """))
+                .andExpect(status().isNotFound());
     }
 
     @Test
