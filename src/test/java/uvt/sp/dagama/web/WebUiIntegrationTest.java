@@ -189,6 +189,56 @@ class WebUiIntegrationTest {
     }
 
     @Test
+    void editsAStopFromTheItinerary() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+        DayView day = service.addDay(trip.id(), new DayRequest(
+                null, LocalDate.of(2026, 6, 2), "Arrival"));
+        StopView stop = service.addStop(day.id(), new StopRequest(
+                "Cable car", "Up to 3842 m", 120, null));
+
+        mockMvc.perform(get("/trips/" + trip.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Edit stop")))
+                .andExpect(content().string(containsString("value=\"Cable car\"")))
+                .andExpect(content().string(containsString("value=\"120\"")))
+                .andExpect(content().string(containsString("Up to 3842 m")));
+
+        mockMvc.perform(post("/stops/" + stop.id() + "/edit")
+                        .param("name", "Cable car up")
+                        .param("description", "Up to 3842 m")
+                        .param("durationMinutes", "150"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "/trips/" + trip.id() + "?open=" + stop.id() + "#stop-" + stop.id()));
+
+        StopView updated = service.getStop(stop.id());
+        assertThat(updated.name()).isEqualTo("Cable car up");
+        assertThat(updated.description()).isEqualTo("Up to 3842 m");
+        assertThat(updated.durationMinutes()).isEqualTo(150);
+        assertThat(updated.sortOrder()).isEqualTo(stop.sortOrder());
+
+        mockMvc.perform(post("/stops/" + stop.id() + "/edit")
+                        .param("name", "  ")
+                        .param("description", "Up to 3842 m")
+                        .param("durationMinutes", "-5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()
+                        + "?open=" + stop.id() + "&editStop=" + stop.id()
+                        + "#stop-" + stop.id()))
+                .andExpect(flash().attribute("error", "A stop needs a name."));
+
+        mockMvc.perform(get("/trips/" + trip.id()
+                        + "?open=" + stop.id() + "&editStop=" + stop.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("open=\"open\"")));
+
+        assertThat(service.getStop(stop.id()).name()).isEqualTo("Cable car up");
+    }
+
+    @Test
     void editsATrip() throws Exception {
         TripView trip = service.createTrip(new TripRequest(
                 "Alps", "Chamonix",

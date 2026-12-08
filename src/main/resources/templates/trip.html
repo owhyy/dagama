@@ -103,7 +103,7 @@
                     <ul class="unstyled vstack mb-4" th:unless="${#lists.isEmpty(day.stops)}">
                         <li th:each="stop : ${day.stops}">
                             <details th:id="|stop-${stop.id}|"
-                                     th:attr="open=${openStop != null and openStop == stop.id} ? 'open' : null">
+                                     th:attr="open=${(openStop != null and openStop == stop.id) or (openStopEdit != null and openStopEdit == stop.id)} ? 'open' : null">
                                 <summary>
                                     <span>
                                         <span th:text="${stop.name}">Stop</span>
@@ -115,6 +115,34 @@
 
                                 <div>
                                     <p th:if="${stop.description}" th:text="${stop.description}">Description</p>
+
+                                    <details class="mb-4"
+                                             th:attr="open=${openStopEdit != null and openStopEdit == stop.id} ? 'open' : null">
+                                        <summary>Edit stop</summary>
+                                        <div class="p-4">
+                                            <form method="post"
+                                                  th:attr="action=@{/stops/{id}/edit(id=${stop.id})}">
+                                                <label data-field>Name
+                                                    <input type="text" name="name" required maxlength="255"
+                                                           th:value="${stop.name}">
+                                                </label>
+                                                <label data-field>Description
+                                                    <textarea name="description" rows="2" maxlength="2000"
+                                                              th:text="${stop.description}"></textarea>
+                                                </label>
+                                                <label data-field>Duration (minutes)
+                                                    <input type="number" name="durationMinutes" min="0"
+                                                           th:value="${stop.durationMinutes}">
+                                                </label>
+                                                <div class="hstack">
+                                                    <button type="submit">Save</button>
+                                                    <a class="button outline"
+                                                       th:href="@{/trips/{id}(id=${trip.id})} + '?open=' + ${stop.id} + '#stop-' + ${stop.id}"
+                                                       hx-boost="false">Cancel</a>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </details>
 
                                     <section class="card mb-4">
                                         <h4>Expenses</h4>
