@@ -4,7 +4,7 @@
 <body hx-boost:inherited="true">
 <header th:replace="~{fragments :: header(${trip.title})}"></header>
 <main class="container">
-    <p th:if="${error != null and openStopEdit == null}" role="alert" data-variant="danger" th:text="${error}"></p>
+    <p th:if="${error != null and openStopEdit == null and openDayEdit == null}" role="alert" data-variant="danger" th:text="${error}"></p>
 
     <div class="hstack mt-8 mb-4">
         <th:block th:with="field='title'">
@@ -79,7 +79,7 @@
         <div class="vstack">
             <details th:each="day : ${trip.days}"
                      th:id="|day-${day.id}|"
-                     th:attr="open=${openDay != null and openDay == day.id} ? 'open' : null">
+                     th:attr="open=${(openDay != null and openDay == day.id) or (openDayEdit != null and openDayEdit == day.id)} ? 'open' : null">
                 <summary>
                     <span th:with="summary=${daySummaries.get(day.id)}">
                         <span th:text="|Day ${day.dayNumber}|">Day 1</span>
@@ -282,11 +282,43 @@
                         </div>
                     </details>
 
-                    <form method="post"
-                          th:attr="action=@{/days/{id}/delete(id=${day.id})} + '#itinerary'"
-                          hx-confirm="Delete this day and all of its stops?">
-                        <button type="submit" class="outline" data-variant="danger">Delete day</button>
-                    </form>
+                    <div class="hstack mt-4">
+                        <button type="button" class="outline"
+                                th:commandfor="|edit-day-${day.id}|"
+                                command="show-modal">Edit day</button>
+                        <form method="post"
+                              th:attr="action=@{/days/{id}/delete(id=${day.id})} + '#itinerary'"
+                              hx-confirm="Delete this day and all of its stops?">
+                            <button type="submit" class="outline" data-variant="danger">Delete day</button>
+                        </form>
+                    </div>
+
+                    <dialog th:id="|edit-day-${day.id}|" closedby="any"
+                            th:attr="open=${openDayEdit != null and openDayEdit == day.id} ? 'open' : null">
+                        <form method="post"
+                              th:action="@{/days/{id}/edit(id=${day.id})} + '#day-' + ${day.id}">
+                            <header>
+                                <h3>Edit day</h3>
+                                <p th:text="|Day ${day.dayNumber}|">Day 1</p>
+                            </header>
+                            <div>
+                                <p th:if="${openDayEdit != null and openDayEdit == day.id and error != null}"
+                                   role="alert" data-variant="danger" th:text="${error}"></p>
+                                <label data-field>Date
+                                    <input type="date" name="date" th:value="${day.date}">
+                                </label>
+                                <label data-field>Title
+                                    <input type="text" name="title" maxlength="255" th:value="${day.title}">
+                                </label>
+                            </div>
+                            <footer>
+                                <button type="button" class="outline"
+                                        th:commandfor="|edit-day-${day.id}|"
+                                        command="close">Cancel</button>
+                                <button type="submit">Save</button>
+                            </footer>
+                        </form>
+                    </dialog>
                 </div>
             </details>
 

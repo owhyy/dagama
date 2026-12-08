@@ -161,6 +161,42 @@ class ItineraryApiIntegrationTest {
     }
 
     @Test
+    void updatesADay() throws Exception {
+        long tripId = createTrip();
+        long dayId = addDay(tripId, "2026-06-01", "Day");
+        addDay(tripId, "2026-06-02", "Second");
+
+        mockMvc.perform(put("/api/days/" + dayId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"date": "2026-06-03", "title": "Arrival"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value("2026-06-03"))
+                .andExpect(jsonPath("$.title").value("Arrival"))
+                .andExpect(jsonPath("$.dayNumber").value(1));
+
+        mockMvc.perform(get("/api/days/" + dayId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Arrival"));
+
+        mockMvc.perform(put("/api/days/" + dayId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dayNumber": 0, "title": "Bad"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Bad Request"));
+
+        mockMvc.perform(put("/api/days/999999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Ghost"}
+                                """))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void rejectsInvalidNestedBodies() throws Exception {
         long tripId = createTrip();
         long dayId = addDay(tripId, "2026-07-01", "Day");

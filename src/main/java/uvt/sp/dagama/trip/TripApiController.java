@@ -72,6 +72,11 @@ public class TripApiController {
         return service.getDay(id);
     }
 
+    @PutMapping("/days/{id}")
+    public DayView updateDay(@PathVariable long id, @Valid @RequestBody DayRequest request) {
+        return service.updateDay(id, request);
+    }
+
     @DeleteMapping("/days/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteDay(@PathVariable long id) {

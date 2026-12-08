@@ -251,6 +251,62 @@ class WebUiIntegrationTest {
     }
 
     @Test
+    void editsADayFromTheItinerary() throws Exception {
+        TripView trip = service.createTrip(new TripRequest(
+                "Alps", "Chamonix",
+                LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
+                "Hiking week", "EUR"));
+        DayView day = service.addDay(trip.id(), new DayRequest(
+                null, LocalDate.of(2026, 6, 2), "Arrival"));
+
+        mockMvc.perform(get("/trips/" + trip.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Edit day")))
+                .andExpect(content().string(containsString("<dialog id=\"edit-day-" + day.id() + "\"")))
+                .andExpect(content().string(containsString(
+                        "commandfor=\"edit-day-" + day.id() + "\"")))
+                .andExpect(content().string(containsString("command=\"show-modal\"")))
+                .andExpect(content().string(containsString("command=\"close\"")))
+                .andExpect(content().string(containsString(
+                        "action=\"/days/" + day.id() + "/edit#day-" + day.id() + "\"")))
+                .andExpect(content().string(containsString("value=\"2026-06-02\"")))
+                .andExpect(content().string(containsString("value=\"Arrival\"")));
+
+        mockMvc.perform(post("/days/" + day.id() + "/edit")
+                        .param("date", "2026-06-03")
+                        .param("title", "Arrival and rest"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "/trips/" + trip.id() + "?openDay=" + day.id() + "#day-" + day.id()));
+
+        DayView updated = service.getDay(day.id());
+        assertThat(updated.date()).isEqualTo(LocalDate.of(2026, 6, 3));
+        assertThat(updated.title()).isEqualTo("Arrival and rest");
+        assertThat(updated.dayNumber()).isEqualTo(day.dayNumber());
+
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(post("/days/" + day.id() + "/edit")
+                        .session(session)
+                        .param("date", "2026-06-04")
+                        .param("title", "x".repeat(256)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/trips/" + trip.id()
+                        + "?openDay=" + day.id() + "&editDay=" + day.id()
+                        + "#day-" + day.id()))
+                .andExpect(flash().attribute("error", "A day title can be at most 255 characters."));
+
+        mockMvc.perform(get("/trips/" + trip.id()
+                        + "?openDay=" + day.id() + "&editDay=" + day.id())
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("open=\"open\"")))
+                .andExpect(content().string(containsString("A day title can be at most 255 characters.")));
+
+        assertThat(service.getDay(day.id()).title()).isEqualTo("Arrival and rest");
+        assertThat(service.getDay(day.id()).date()).isEqualTo(LocalDate.of(2026, 6, 3));
+    }
+
+    @Test
     void editsATrip() throws Exception {
         TripView trip = service.createTrip(new TripRequest(
                 "Alps", "Chamonix",

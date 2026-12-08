@@ -53,7 +53,7 @@ REST endpoints live under `/api`. See the running app for the full surface:
 | GET/POST | `/api/trips` | List / create trips |
 | GET/PUT/DELETE | `/api/trips/{id}` | Trip detail / update / delete |
 | POST | `/api/trips/{id}/days` | Add a day |
-| GET/DELETE | `/api/days/{id}` | Day detail / delete |
+| GET/PUT/DELETE | `/api/days/{id}` | Day detail / update / delete |
 | POST | `/api/days/{id}/stops` | Add a stop |
 | GET/PUT/DELETE | `/api/stops/{id}` | Stop detail / update / delete |
 | POST | `/api/stops/{id}/expenses` | Add an expense |
