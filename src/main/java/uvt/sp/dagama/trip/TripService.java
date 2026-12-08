@@ -79,6 +79,13 @@ public class TripService {
         return DayView.from(requireDay(id));
     }
 
+    public DayView updateDay(long id, DayRequest request) {
+        Day day = requireDay(id);
+        day.update(request.dayNumber() != null ? request.dayNumber() : day.getDayNumber(),
+                request.date(), request.title());
+        return DayView.from(days.save(day));
+    }
+
     public void deleteDay(long id) {
         Day day = requireDay(id);
         day.getTrip().getDays().remove(day);

@@ -140,6 +140,7 @@ public class PageController {
                        @RequestParam(required = false) Long open,
                        @RequestParam(required = false) Long openDay,
                        @RequestParam(required = false) Long editStop,
+                       @RequestParam(required = false) Long editDay,
                        @RequestParam(required = false) String edit,
                        Model model) {
         TripView trip = service.getTrip(id);
@@ -169,6 +170,7 @@ public class PageController {
         model.addAttribute("categories", ExpenseCategory.values());
         model.addAttribute("openStop", open);
         model.addAttribute("openStopEdit", editStop);
+        model.addAttribute("openDayEdit", editDay);
         model.addAttribute("openEdit", inlineEdit(edit));
         model.addAttribute("openDay", allStops.stream()
                 .filter(stop -> stop.id().equals(open))
@@ -194,9 +196,29 @@ public class PageController {
     public String addDay(
             @PathVariable long id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String title) {
+            @RequestParam(required = false) String title,
+            RedirectAttributes redirect) {
+        String error = dayFormError(title);
+        if (error != null) {
+            return flashError(redirect, "/trips/" + id, error);
+        }
         DayView day = service.addDay(id, new DayRequest(null, date, blankToNull(title)));
-        return "redirect:/trips/" + id + "?openDay=" + day.id() + "#day-" + day.id();
+        return dayRedirect(id, day.id());
+    }
+
+    @PostMapping("/days/{id}/edit")
+    public String updateDay(
+            @PathVariable long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String title,
+            RedirectAttributes redirect) {
+        DayView day = service.getDay(id);
+        String error = dayFormError(title);
+        if (error != null) {
+            return flashError(redirect, dayEditPath(day.tripId(), id), error);
+        }
+        service.updateDay(id, new DayRequest(null, date, blankToNull(title)));
+        return dayRedirect(day.tripId(), id);
     }
 
     @PostMapping("/days/{id}/delete")
@@ -335,6 +357,18 @@ public class PageController {
         return "redirect:" + stopPath(tripId, stopId);
     }
 
+    private static String dayRedirect(long tripId, long dayId) {
+        return "redirect:" + dayPath(tripId, dayId);
+    }
+
+    private static String dayPath(long tripId, long dayId) {
+        return "/trips/" + tripId + "?openDay=" + dayId + "#day-" + dayId;
+    }
+
+    private static String dayEditPath(long tripId, long dayId) {
+        return "/trips/" + tripId + "?openDay=" + dayId + "&editDay=" + dayId + "#day-" + dayId;
+    }
+
     private static String stopPath(long tripId, long stopId) {
         return "/trips/" + tripId + "?open=" + stopId + "#stop-" + stopId;
     }
@@ -366,6 +400,13 @@ public class PageController {
         }
         if (durationMinutes < 0) {
             return "Duration cannot be negative.";
+        }
+        return null;
+    }
+
+    private static String dayFormError(String title) {
+        if (title != null && title.length() > 255) {
+            return "A day title can be at most 255 characters.";
         }
         return null;
     }

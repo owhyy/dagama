@@ -55,6 +55,12 @@ public class Day implements ItineraryComponent {
         this.title = title;
     }
 
+    public void update(int dayNumber, LocalDate date, String title) {
+        this.dayNumber = dayNumber;
+        this.date = date;
+        this.title = title;
+    }
+
     @Override
     public int stopCount() {
         return stops.size();
