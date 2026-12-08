@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -202,6 +203,11 @@ class WebUiIntegrationTest {
         mockMvc.perform(get("/trips/" + trip.id()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Edit stop")))
+                .andExpect(content().string(containsString("<dialog id=\"edit-stop-" + stop.id() + "\"")))
+                .andExpect(content().string(containsString(
+                        "commandfor=\"edit-stop-" + stop.id() + "\"")))
+                .andExpect(content().string(containsString("command=\"show-modal\"")))
+                .andExpect(content().string(containsString("command=\"close\"")))
                 .andExpect(content().string(containsString("value=\"Cable car\"")))
                 .andExpect(content().string(containsString("value=\"120\"")))
                 .andExpect(content().string(containsString("Up to 3842 m")));
@@ -220,7 +226,9 @@ class WebUiIntegrationTest {
         assertThat(updated.durationMinutes()).isEqualTo(150);
         assertThat(updated.sortOrder()).isEqualTo(stop.sortOrder());
 
+        MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/stops/" + stop.id() + "/edit")
+                        .session(session)
                         .param("name", "  ")
                         .param("description", "Up to 3842 m")
                         .param("durationMinutes", "-5"))
@@ -231,9 +239,11 @@ class WebUiIntegrationTest {
                 .andExpect(flash().attribute("error", "A stop needs a name."));
 
         mockMvc.perform(get("/trips/" + trip.id()
-                        + "?open=" + stop.id() + "&editStop=" + stop.id()))
+                        + "?open=" + stop.id() + "&editStop=" + stop.id())
+                        .session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("open=\"open\"")));
+                .andExpect(content().string(containsString("open=\"open\"")))
+                .andExpect(content().string(containsString("A stop needs a name.")));
 
         assertThat(service.getStop(stop.id()).name()).isEqualTo("Cable car up");
     }
