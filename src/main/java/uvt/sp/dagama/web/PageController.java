@@ -40,7 +40,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Server-rendered pages for the itinerary UI. */
 @Controller
 public class PageController {
 
@@ -93,12 +92,6 @@ public class PageController {
         return "new-trip";
     }
 
-    @GetMapping("/trips/{id}/edit")
-    public String editTrip(@PathVariable long id, Model model) {
-        model.addAttribute("trip", service.getTrip(id));
-        return "edit-trip";
-    }
-
     @PostMapping("/trips/{id}/edit")
     public String updateTrip(
             @PathVariable long id,
@@ -123,7 +116,7 @@ public class PageController {
                 return "fragments :: tripField";
             }
             return flashError(redirect,
-                    inline == null ? "/trips/" + id + "/edit" : "/trips/" + id + "?edit=" + inline,
+                    inline == null ? "/trips/" + id : "/trips/" + id + "?edit=" + inline,
                     error);
         }
         TripView updated = service.updateTrip(id, tripRequest(title, destination, startDate, endDate, description, currency));

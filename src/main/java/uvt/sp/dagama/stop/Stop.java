@@ -12,18 +12,16 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import uvt.sp.dagama.common.ItineraryComponent;
 import uvt.sp.dagama.day.Day;
 import uvt.sp.dagama.expense.Expense;
 import uvt.sp.dagama.photo.Photo;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"day_id", "sort_order"}))
-public class Stop implements ItineraryComponent {
+public class Stop {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -69,21 +67,6 @@ public class Stop implements ItineraryComponent {
         this.description = description;
         this.durationMinutes = durationMinutes;
         this.sortOrder = sortOrder;
-    }
-
-    @Override
-    public int stopCount() {
-        return 1;
-    }
-
-    @Override
-    public int totalDurationMinutes() {
-        return durationMinutes;
-    }
-
-    @Override
-    public BigDecimal totalExpenses() {
-        return expenses.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public Long getId() {

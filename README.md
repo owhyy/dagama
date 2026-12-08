@@ -1,7 +1,8 @@
 # DaGama
 
-A small travel itinerary planner: **Trip → Day → Stop**.
-Each stop has a description, a duration, expenses, and photos.
+A small travel itinerary planner built with Spring Boot. A **trip** is made of
+**days**, and each day holds **stops** with a description, a duration, expenses,
+and photos.
 
 ## Stack
 
@@ -18,22 +19,6 @@ Open <http://localhost:8080>.
 H2 console: <http://localhost:8080/h2-console> — JDBC URL
 `jdbc:h2:file:./data/dagama`, user `sa`, empty password.
 
-## Autoreload
-
-Spring Boot DevTools restarts the app when compiled classes change, and
-`spring-boot:run` serves `src/main/resources` directly, so template and static
-changes show up on refresh without a restart.
-
-Keep `./mvnw spring-boot:run` running and recompile in another terminal after
-Java changes:
-
-```bash
-./mvnw compile
-```
-
-DevTools also enables LiveReload; use a browser extension to refresh
-automatically.
-
 ## Test
 
 ```bash
@@ -44,9 +29,21 @@ automatically.
 
 Stop the app and delete `./data/`.
 
+## Features
+
+- Create, edit, and delete trips with destination, dates, description, and
+  currency (RON, EUR, or USD).
+- Add, edit, and delete days with an optional date and title.
+- Add, edit, and delete stops with a name, description, and duration.
+- Add and delete expenses with a category and amount; totals are shown per
+  stop, per day, and for the whole trip.
+- Upload, view, and delete photos; image bytes are stored as H2 BLOBs.
+- Inline editing for trip fields and modal dialogs for day and stop editing.
+
 ## API
 
-REST endpoints live under `/api`. See the running app for the full surface:
+JSON endpoints live under `/api`. Validation failures and missing resources
+are reported as `ProblemDetail` responses.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -58,22 +55,37 @@ REST endpoints live under `/api`. See the running app for the full surface:
 | GET/PUT/DELETE | `/api/stops/{id}` | Stop detail / update / delete |
 | POST | `/api/stops/{id}/expenses` | Add an expense |
 | GET/DELETE | `/api/expenses/{id}` | Expense detail / delete |
-| GET | `/api/trips/{id}/summary` | Trip totals |
-| POST/GET | `/api/stops/{id}/photos` | Upload / list photos |
-| GET/DELETE | `/api/photos/{id}` | Photo content / delete |
 
 ## Web UI
 
-The server-rendered UI starts at <http://localhost:8080/trips>. Oat and htmx
-are vendored under `src/main/resources/static`; htmx only boosts navigation
-and adds delete confirmations, so every flow works with JavaScript disabled.
+The server-rendered UI starts at <http://localhost:8080/trips>. Oat and htmx are
+vendored under `src/main/resources/static`. htmx only boosts navigation and
+handles inline saves, so every flow also works with JavaScript disabled.
 
 | Path | Purpose |
 |---|---|
 | `GET /trips` | Trip list |
 | `GET /trips/new` | Create trip form |
-| `GET /trips/{id}` | Whole itinerary tree: days, stops, expenses, photos |
+| `GET /trips/{id}` | Itinerary: days, stops, expenses, and photos |
 
-## Patterns
+## Project layout
 
-MVC, layered architecture, Repository, DTO, Facade, Composite, Strategy.
+```text
+src/main/java/uvt/sp/dagama/
+├── trip/        Trip entity, service, API controller, DTOs
+├── day/         Day entity, repository, DTOs and summaries
+├── stop/        Stop entity, repository, DTOs
+├── expense/     Expense entity, category, DTOs
+├── photo/       Photo entity and repository
+├── common/      ProblemDetail advice and NotFoundException
+└── web/         Thymeleaf page controller
+src/main/resources/
+├── templates/   Thymeleaf pages and fragments
+└── static/      Vendored Oat CSS and htmx
+```
+
+## Design
+
+The code follows an MVC layout: page and API controllers call `TripService`,
+which owns the transactions and works through Spring Data repositories and JPA
+entities. API responses and view data use immutable record DTOs.

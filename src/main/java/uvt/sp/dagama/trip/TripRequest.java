@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/** Body of a create-trip request. */
 public record TripRequest(
         @NotBlank @Size(max = 255) String title,
         @Size(max = 255) String destination,

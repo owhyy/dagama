@@ -313,13 +313,6 @@ class WebUiIntegrationTest {
                 LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7),
                 "Hiking week", "EUR"));
 
-        mockMvc.perform(get("/trips/" + trip.id() + "/edit"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("edit-trip"))
-                .andExpect(content().string(containsString("Alps")))
-                .andExpect(content().string(containsString("Chamonix")))
-                .andExpect(content().string(containsString("Save changes")));
-
         mockMvc.perform(post("/trips/" + trip.id() + "/edit")
                         .param("title", "Alps 2027")
                         .param("destination", "Zermatt")
@@ -343,7 +336,9 @@ class WebUiIntegrationTest {
                         .param("startDate", "2027-07-05")
                         .param("endDate", "2027-07-01"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/trips/" + trip.id() + "/edit"));
+                .andExpect(redirectedUrl("/trips/" + trip.id()))
+                .andExpect(flash().attribute(
+                        "error", "The end date cannot be before the start date."));
 
         assertThat(service.getTrip(trip.id()).title()).isEqualTo("Alps 2027");
     }

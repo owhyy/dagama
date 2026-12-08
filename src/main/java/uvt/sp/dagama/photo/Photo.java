@@ -29,9 +29,6 @@ public class Photo {
     @Column(nullable = false)
     private String contentType;
 
-    @Column(nullable = false)
-    private long sizeBytes;
-
     @Lob
     @Column(nullable = false)
     private byte[] data;
@@ -47,7 +44,6 @@ public class Photo {
         this.filename = filename;
         this.contentType = contentType;
         this.data = data;
-        this.sizeBytes = data.length;
         this.uploadedAt = Instant.now();
     }
 
@@ -67,15 +63,7 @@ public class Photo {
         return contentType;
     }
 
-    public long getSizeBytes() {
-        return sizeBytes;
-    }
-
     public byte[] getData() {
         return data;
-    }
-
-    public Instant getUploadedAt() {
-        return uploadedAt;
     }
 }

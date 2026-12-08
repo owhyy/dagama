@@ -23,7 +23,6 @@ import uvt.sp.dagama.stop.StopView;
 import java.net.URI;
 import java.util.List;
 
-/** JSON API for trips and their nested itinerary. */
 @RestController
 @RequestMapping("/api")
 public class TripApiController {

@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-/** Body of an add-expense request. */
 public record ExpenseRequest(
         @NotBlank @Size(max = 255) String description,
         @NotNull @DecimalMin("0.0") BigDecimal amount,
