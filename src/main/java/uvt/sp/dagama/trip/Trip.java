@@ -8,16 +8,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
-import uvt.sp.dagama.common.ItineraryComponent;
 import uvt.sp.dagama.day.Day;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-public class Trip implements ItineraryComponent {
+public class Trip {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,21 +61,6 @@ public class Trip implements ItineraryComponent {
         this.endDate = endDate;
         this.description = description;
         this.currency = currency == null || currency.isBlank() ? "RON" : currency;
-    }
-
-    @Override
-    public int stopCount() {
-        return days.stream().mapToInt(Day::stopCount).sum();
-    }
-
-    @Override
-    public int totalDurationMinutes() {
-        return days.stream().mapToInt(Day::totalDurationMinutes).sum();
-    }
-
-    @Override
-    public BigDecimal totalExpenses() {
-        return days.stream().map(Day::totalExpenses).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public Long getId() {

@@ -5,7 +5,6 @@ import uvt.sp.dagama.stop.StopView;
 
 import java.math.BigDecimal;
 
-/** Totals for one day of the itinerary. */
 public record DaySummary(int stopCount, int durationMinutes, BigDecimal expenses) {
 
     public static DaySummary from(DayView day) {
